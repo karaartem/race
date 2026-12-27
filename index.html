@@ -80,15 +80,21 @@ function viewH(){probe.style.height=appStandalone()?'100lvh':'100dvh';return Mat
 let lastView='';
 function size(){const vh=viewH();lastView=innerWidth+'x'+vh;const o=screen.orientation?.angle??window.orientation??0;if(innerWidth>innerHeight&&o)rotDeg=(o===90)?90:-90;
 const rot=vh>innerWidth&&matchMedia('(pointer:coarse)').matches;W=rot?vh:innerWidth;H=rot?innerWidth:vh;
-APP.style.width=W+'px';APP.style.height=H+'px';APP.style.transform='translate(-50%,-50%)'+(rot?` rotate(${rotDeg}deg)`:'');APP.classList.toggle('rot',rot);
+APP.style.width=W+'px';APP.style.height=H+'px';// landscape is pinned to the top left corner: centring on a half-settled Safari viewport cut the title off and left a black bar
+APP.style.left=rot?innerWidth/2+'px':'0';APP.style.top=rot?vh/2+'px':'0';APP.style.transform=rot?`translate(-50%,-50%) rotate(${rotDeg}deg)`:'translateZ(0)';APP.classList.toggle('rot',rot);
 const cur=R.getSize(new THREE.Vector2());if(cur.x!==W||cur.y!==H){R.setSize(W,H);redraw=true}C.aspect=W/H;C.fov=C.aspect<1?75:58;C.updateProjectionMatrix()}
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,200));size();
 for(const n of['pageshow','focus'])addEventListener(n,()=>setTimeout(size,100));window.visualViewport?.addEventListener('resize',size);
-setInterval(()=>{if(innerWidth+'x'+viewH()!==lastView){scrollTo(0,0);size()}},400);
+setInterval(()=>{const off=scrollX||scrollY||window.visualViewport?.offsetTop,typing=document.activeElement?.tagName==='INPUT';if(off&&!typing)scrollTo(0,0);if(innerWidth+'x'+viewH()!==lastView){scrollTo(0,0);size()}},400);
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
 const crest=i=>i<=466||i>=534?0:i<=506?9*Math.pow((i-466)/40,1.35):9*(1-(i-506)/28);
-const at=t=>{const a=t*Math.PI*2,r=230+55*Math.sin(3*a)+25*Math.sin(5*a);return new THREE.Vector3(Math.cos(a)*r,10+7*Math.sin(2*a)+crest(((t%1+1)%1)*600),Math.sin(a)*r)};
+// plan view of the road, i = 0..600 round the lap: a base curve, one smoothed run after the hill, two S-bends
+const base_=i=>{const a=i/600*Math.PI*2,r=230+55*Math.sin(3*a)+25*Math.sin(5*a);return[Math.cos(a)*r,Math.sin(a)*r]};
+const ease_=i=>{const A=505,B=614;if(i<B-600)i+=600;if(i<=A||i>=B)return base_(i);const n=B-A,t=(i-A)/n,t2=t*t,t3=t2*t,p=base_(A),q=base_(B),d=k=>{const u=base_(k+.5),v=base_(k-.5);return[(u[0]-v[0])*n,(u[1]-v[1])*n]},m=d(A).map(v=>v*.7),w=d(B).map(v=>v*.5);
+return[0,1].map(k=>(2*t3-3*t2+1)*p[k]+(t3-2*t2+t)*m[k]+(3*t2-2*t3)*q[k]+(t3-t2)*w[k])};
+const plan_=i=>{const p=ease_(i);for(const[s,e,A]of[[200,272,13],[372,440,-13]])if(i>s&&i<e){const u=(i-s)/(e-s),a=ease_(i+.5),b=ease_(i-.5),dx=a[0]-b[0],dz=a[1]-b[1],l=Math.hypot(dx,dz),o=A*1.35*Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)**2;p[0]-=dz/l*o;p[1]+=dx/l*o}return p};
+const at=t=>{const w=(t%1+1)%1,[x,z]=plan_(w*600);return new THREE.Vector3(x,10+7*Math.sin(t*Math.PI*4)+crest(w*600),z)};
 const P=[];for(let i=0;i<600;i++)P.push(at(i/600));
 const SW=4.6;
 const BRG={a:300,b:342,c:321},TU={a:124,b:164};
@@ -575,7 +581,7 @@ $('snd').onclick=()=>{SFX.on=!SFX.on;$('snd').textContent=SFX.on?'Звук: да
 $('menu').onclick=()=>{NET.leaveRace();mode=null;a0=null;$('msg').textContent='';$('start').hidden=false;garage()};
 
 const car_={s:0,x:0,z:0,h:0,vx:0,vy:0,r:0,steer:0,n:3,yy:0,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,i:5,ax:0,ay:0,lap:0,t:0,best:null,half:false,y:0};
-function reset(){repair();if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,oil:-9,ice:-9,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
+function reset(){repair();if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,oil:-9,ice:-9,land:-9,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
 function restore(b){if(!b.p0){b.p0=b.m.position.clone();b.r0=b.m.rotation.clone();return}b.m.position.copy(b.p0);b.m.rotation.copy(b.r0);b.v=null;b.hit=false}
 function locate(){let best=1e9,bi=car_.i;for(let i=0;i<600;i++){const d=(P[i].x-car_.x)**2+(P[i].z-car_.z)**2;if(d<best){best=d;bi=i}}
 let p=P[bi],q=P[(bi+1)%600],dx=q.x-p.x,dz=q.z-p.z,t=((car_.x-p.x)*dx+(car_.z-p.z)*dz)/(dx*dx+dz*dz);
@@ -586,7 +592,7 @@ const M_=1400,IZ=2300,AF=1.3,BR=1.35,G=9.81;
 const tyre=(a,load,mu)=>mu*load*Math.sin(1.45*Math.atan(9*a));
 const delta_=(c,v)=>c.steer*.6/(1+v/32);
 function vertical(dt,road,sn){const c=car_,gh=surf(c.x,c.z,road.y,road.lat,sn),V=Math.hypot(c.vx,c.vy);
-if(c.air){c.vz-=G*dt;c.yy+=c.vz*dt;if(c.yy<=gh){const imp=Math.max(0,-c.vz);c.air=false;c.yy=gh;c.vz=0;c.sv-=imp*.28;if(imp>2){c.hit=Math.max(c.hit,imp*1.3);c.vx*=1-Math.min(.06,imp*.005);c.vy*=.7}}}
+if(c.air){c.vz-=G*dt;c.yy+=c.vz*dt;if(c.yy<=gh){const imp=Math.max(0,-c.vz);c.air=false;c.yy=gh;c.vz=0;c.sv-=imp*.28;if(imp>2){c.land=c.clock;c.hit=Math.max(c.hit,imp*1.3);c.vx*=1-Math.min(.06,imp*.005);c.vy*=.7}}}
 else{const pred=c.yy+c.vz*dt-.5*G*dt*dt;if(pred>gh+.035&&V>6){c.air=true;c.yy=pred;c.vz-=G*dt;c.dd=0;c.sl=0;c.sla=0}else{c.vz=Math.max(-7,Math.min(10,(gh-c.yy)/dt));c.yy=gh}}
 c.sv+=(-130*c.susp-8.5*c.sv)*dt;c.susp+=c.sv*dt;c.susp=Math.max(-.14,Math.min(.14,c.susp))}
 let toastT=0;
@@ -803,7 +809,7 @@ const a=P_.array,n=N_.array,R2=.75*.75,amax=N_.normalized?(n instanceof Int8Arra
 const w=(1-d2/R2)*power,w2=Math.sin(a[i]*23+a[i+2]*31)*.5+Math.sin(a[i+1]*41+a[i+2]*17)*.5,l=Math.hypot(a[i],a[i+2])||1,push=w*(.05+.04*w2);a[i]-=a[i]/l*push;a[i+2]-=a[i+2]/l*push;
 for(let j=0;j<3;j++)n[i+j]=Math.max(-amax,Math.min(amax,n[i+j]+Math.sin(a[i+(j+1)%3]*37+j)*.3*w*amax))}P_.needsUpdate=N_.needsUpdate=true}}
 function repair(){if(!dented)return;for(const g of dented){g.attributes.position.array.set(g.userData.p0);g.attributes.normal.array.set(g.userData.n0);g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}}
-function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&c.clock-c.snow>.3){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
+function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&c.clock-c.snow>.3&&!(c.clock-c.land<.4)){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
 const s=Math.sin(c.h),co=Math.cos(c.h);let lx=(Math.random()-.5)*1.6,lz=c.vx<0?-2.2:2.2;if(c.scx!==undefined&&c.scrape>0){const dx=c.scx-c.x,dz=c.scz-c.z;lx=co*dx-s*dz;lz=s*dx+co*dz}dent(lx,lz,.5+power*.8)}
 if(!SFX.on||!SFX.ac)c.hit=0;
 if((c.dmg||0)>55){smT+=dt;if(smT>.09){smT=0;const p=smoke[si++%smoke.length];p.userData.a=0;p.position.set(X+Math.sin(HD)*1.7,Y+.9,Z+Math.cos(HD)*1.7)}}}
