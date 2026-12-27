@@ -42,13 +42,13 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <script>
 const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;const APP=document.getElementById('app');APP.prepend(R.domElement);let PR=Math.min(devicePixelRatio,1.75);R.setPixelRatio(PR);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;const APP=document.getElementById('app');APP.prepend(R.domElement);const PRMAX=Math.min(devicePixelRatio,2.25),PRMIN=Math.min(devicePixelRatio,1.75);let PR=PRMAX,good=0,wantPR=0;R.setPixelRatio(PR);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(60,1,.5,3000);
-let W=1,H=1,rotDeg=90;
+let W=1,H=1,rotDeg=90,redraw=false;
 function size(){const o=screen.orientation?.angle??window.orientation??0;if(innerWidth>innerHeight&&o)rotDeg=(o===90)?90:-90;
 const rot=innerHeight>innerWidth&&matchMedia('(pointer:coarse)').matches;W=rot?innerHeight:innerWidth;H=rot?innerWidth:innerHeight;
 APP.style.width=W+'px';APP.style.height=H+'px';APP.style.transform='translate(-50%,-50%)'+(rot?` rotate(${rotDeg}deg)`:'');APP.classList.toggle('rot',rot);
-R.setSize(W,H);C.aspect=W/H;C.fov=C.aspect<1?75:58;C.updateProjectionMatrix()}
+const cur=R.getSize(new THREE.Vector2());if(cur.x!==W||cur.y!==H){R.setSize(W,H);redraw=true}C.aspect=W/H;C.fov=C.aspect<1?75:58;C.updateProjectionMatrix()}
 addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,200));size();
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const lin=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -382,9 +382,9 @@ const prev={x:car_.x,z:car_.z,y:car_.y,h:car_.h},d2=new THREE.Vector2();let hudT
 function tick(dt){const c=car_;acc_+=dt;while(acc_>=1/120){prev.x=c.x;prev.z=c.z;prev.y=c.yy;prev.h=c.h;step(1/120);acc_-=1/120}
 const al=Math.min(1,acc_*120),X=prev.x+(c.x-prev.x)*al,Z=prev.z+(c.z-prev.z)*al,Y=prev.y+(c.yy-prev.y)*al,HD=prev.h+Math.atan2(Math.sin(c.h-prev.h),Math.cos(c.h-prev.h))*al;
 const v=Math.abs(c.vx),s=Math.sin(HD),co=Math.cos(HD);
-car.position.set(X,Y+.06,Z);const pt=v>5?Math.atan2(c.vz,v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));car.rotation.set(-pitchG,HD,0);shell.position.y=c.susp;
+car.position.set(X,Y+.06,Z);const pt=v>5?Math.atan2(c.vz,v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG,HD+tail_,0);shell.position.y=c.susp;
 roll+=(Math.max(-.11,Math.min(.11,c.ay*.0065))-roll)*Math.min(1,dt*9);pitch+=(Math.max(-.06,Math.min(.06,-c.ax*.0045))-pitch)*Math.min(1,dt*9);
-tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);shell.rotation.set(pitch,tail_,roll);
+shell.rotation.set(pitch,0,roll);
 wheels.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.y=i<2?c.delta:0;w.rotation.x+=c.vx/WR*dt});
 const hard=Math.abs(c.ay)>14&&Math.abs(c.steer)>.85&&v>12,braking=mode&&key.brk&&c.vx>9;
 skid(X,Y,Z,HD,c.air?0:braking?2:(v>8&&(c.dd||Math.abs(c.beta)>.14||hard))?1:0);
@@ -425,9 +425,11 @@ else{orb.p.set(e.pointerId,[e.clientX,e.clientY]);if(rot())[dx,dy]=rotDeg>0?[dy,
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>orb.p.delete(e.pointerId)))}
 function show(dt){orb.idle+=dt;if(orb.idle>2.5&&!orb.p.size)orb.yaw+=dt*.3;const d=orb.dist*(C.aspect<1.6?1.6/C.aspect:1),cp=Math.cos(orb.pitch);
 C.position.set(Math.sin(orb.yaw)*cp*d,.6+Math.sin(orb.pitch)*d,Math.cos(orb.yaw)*cp*d);C.lookAt(0,.62,0);C.fov=40;C.updateProjectionMatrix();R.render(GAR,C)}
-function frame(now){const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(mode)tick(dt);else show(dt);
-if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS';slow=fps<52?slow+1:0;
-if(slow>=2&&PR>1){PR=Math.max(1,PR-.2);R.setPixelRatio(PR);R.setSize(W,H);slow=0}fr=ft=0}}
+addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);redraw=false}});
+function frame(now){const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}if(mode)tick(dt);else show(dt);redraw=false;
+if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS · '+R.domElement.width+'×'+R.domElement.height;
+slow=mode&&fps<48?slow+1:0;good=fps>57?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.25):good>=8?Math.min(PRMAX,PR+.25):PR;
+if(next!==PR){wantPR=next;slow=good=0}fr=ft=0}}
 requestAnimationFrame(frame)}
 R.compile(S,C);garage();R.compile(GAR,C);requestAnimationFrame(frame);
 </script></body></html>
