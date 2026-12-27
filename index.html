@@ -196,10 +196,30 @@ make(pg,sm,([a,hh,b,s])=>{n.set(ground(a-2,b)[0]-ground(a+2,b)[0],4,ground(a,b-2
 const surf=(x,z,roadY,lat,sn)=>{if(!sn||sn.d>SW+2)return roadY;const f=THREE.MathUtils.smoothstep(Math.abs(lat),9,16);return roadY+(sn.y-roadY)*f+rampH(sn)*f};
 const hNear=(x,z)=>{const r=nearRoad(x,z),sn=scNear(x,z);return surf(x,z,r.y,r.d,sn)};
 const breakables=[];
+// height of the ground as it is actually drawn, so nothing hangs in the air
+const meshY=(x,z)=>{const u=(x+GS/2)/CS,v=(z+GS/2)/CS,i=Math.max(0,Math.min(GN-1,Math.floor(u))),j=Math.max(0,Math.min(GN-1,Math.floor(v))),f=u-i,g=v-j,y=(a,b)=>HG[b*(GN+1)+a];
+return f+g<1?y(i,j)+(y(i+1,j)-y(i,j))*f+(y(i,j+1)-y(i,j))*g:y(i+1,j+1)+(y(i,j+1)-y(i+1,j+1))*(1-f)+(y(i+1,j)-y(i+1,j+1))*(1-g)};
+// a bush made of many small leaves around a dark middle
+const bushG=(()=>{const pos=[],col=[],V=THREE.Vector3,tri=(a,b,c,k)=>{for(const[q,l]of[[a,k*.8],[b,k],[c,k*1.25]]){pos.push(q.x,q.y,q.z);col.push(l[0]!==undefined?l[0]:0,0,0)}};
+const add=(a,b,c,cl,l)=>{[a,b,c].forEach((q,i)=>{pos.push(q.x,q.y,q.z);const s=l*(i===2?1.3:.9)*(.55+.55*Math.min(1,Math.max(0,q.y)));col.push(cl.r*s,cl.g*s,cl.b*s)})};
+const dark=lin('#2c521f'),G=[lin('#3f7a2e'),lin('#57953a'),lin('#6ea844')];
+for(const[cx,cy,cz,r]of[[0,.45,0,.62],[.55,.3,.15,.42],[-.45,.32,-.25,.46],[-.1,.28,.55,.38]]){const ico=new THREE.IcosahedronGeometry(r*.72,0).attributes.position;
+for(let k=0;k<ico.count;k+=3)add(...[0,1,2].map(i=>new V(ico.getX(k+i)+cx,ico.getY(k+i)+cy,ico.getZ(k+i)+cz)),dark,1);
+const n=Math.round(r*52);for(let k=0;k<n;k++){const d=new V(rnd()*2-1,rnd()*1.7-.55,rnd()*2-1).normalize(),c=new V(cx,cy,cz).addScaledVector(d,r*(.8+rnd()*.3)),
+t=new V(rnd()-.5,rnd()-.5,rnd()-.5).cross(d).normalize(),L=.14+rnd()*.1,cl=G[rnd()*3|0],lt=.8+rnd()*.35+d.y*.2,
+a=c.clone().addScaledVector(t,L*.55),b=c.clone().addScaledVector(t.clone().cross(d),L*.5),e=c.clone().addScaledVector(t.clone().cross(d),-L*.5),tip=c.clone().addScaledVector(t,-L).addScaledVector(d,L*.6);
+add(a,b,tip,cl,lt);add(a,tip,e,cl,lt)}}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeBoundingSphere();return g})();
+const bushM=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});treeMats.push(bushM);
+// a lumpy boulder
+const rockG=(()=>{const g=new THREE.IcosahedronGeometry(1,1),p=g.attributes.position,col=[],H=(x,y,z,k)=>{const s=Math.sin(Math.round(x*50)*12.9898+Math.round(y*50)*78.233+Math.round(z*50)*37.719+k)*43758.5453;return s-Math.floor(s)};
+for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.72+H(x,y,z,1)*.55;p.setXYZ(i,x*f*1.15,y*f*(y<0?.45:.85),z*f*.9)}
+for(let i=0;i<p.count;i+=3){const l=.75+H(p.getX(i),p.getY(i),p.getZ(i),7)*.5;for(let k=0;k<3;k++)col.push(l,l*.97,l*.93)}
+g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();return g})();
 {const dc=document.createElement('canvas');dc.width=dc.height=256;const g=dc.getContext('2d');g.fillStyle='#8a6a44';g.fillRect(0,0,256,256);for(let i=0;i<5000;i++){const v=rnd();g.fillStyle=v<.5?'rgba(70,50,30,.5)':'rgba(190,160,115,.45)';g.fillRect(rnd()*256,rnd()*256,1+rnd()*4,1+rnd()*4)}
 g.fillStyle='rgba(55,38,22,.35)';g.fillRect(60,0,36,256);g.fillRect(160,0,36,256);const dt2=new THREE.CanvasTexture(dc);dt2.wrapS=dt2.wrapT=THREE.RepeatWrapping;dt2.encoding=THREE.sRGBEncoding;dt2.anisotropy=8;
 const dirt=new THREE.MeshLambertMaterial({map:dt2,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
-const wood=new THREE.MeshLambertMaterial({color:lin('#8b5a2b')}),red=new THREE.MeshLambertMaterial({color:lin('#d8322a')}),leaf=new THREE.MeshLambertMaterial({color:lin('#3f7a2c'),flatShading:true}),stone=new THREE.MeshLambertMaterial({color:lin('#7d766e'),flatShading:true}),water=new THREE.MeshStandardMaterial({color:lin('#2d6c8e'),roughness:.08,metalness:.6,transparent:true,opacity:.85});
+const wood=new THREE.MeshLambertMaterial({color:lin('#8b5a2b')}),red=new THREE.MeshLambertMaterial({color:lin('#d8322a')}),leaf=new THREE.MeshLambertMaterial({color:lin('#3f7a2c'),flatShading:true}),stone=new THREE.MeshLambertMaterial({color:lin('#a79e93'),vertexColors:true,flatShading:true}),water=new THREE.MeshStandardMaterial({color:lin('#2d6c8e'),roughness:.08,metalness:.6,transparent:true,opacity:.85});
 const strip=(pts,mat)=>{const pos=[],uv=[],idx=[];pts.forEach(([l,r,v,ok],i)=>{pos.push(...l,...r);uv.push(0,v,1,v);if(i&&ok&&pts[i-1][3]){const k=i*2-2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}});
 const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;S.add(m);return m};
 const bushes=[],rocks=[];
@@ -207,21 +227,22 @@ const chev=document.createElement('canvas');chev.width=256;chev.height=128;{cons
 const ct=new THREE.CanvasTexture(chev);ct.encoding=THREE.sRGBEncoding;const signM=new THREE.MeshBasicMaterial({map:ct,side:THREE.DoubleSide});
 SC.forEach((q,qi)=>{const pts=[];for(let s=0;;s+=2){const e=Math.min(s,q.len),a=scAt(q,e),nx=-a.tz,nz=a.tx,v=[-1,1].map(k=>{const x=a.x+nx*k*SW,z=a.z+nz*k*SW,r=nearRoad(x,z),sn=scNear(x,z),f=THREE.MathUtils.smoothstep(r.d,9,16);return{p:[x,r.y+((sn?sn.y:r.y)-r.y)*f+.035,z],d:r.d}});
 pts.push([v[0].p,v[1].p,e/8,v[0].d>7&&v[1].d>7]);if(s>=q.len)break}strip(pts,dirt);
-for(let s=4;s<q.len-4;s+=3.2){const a=scAt(q,s);for(const k of[-1,1]){const o=SW+1.1+rnd()*1.4,x=a.x-a.tz*k*o,z=a.z+a.tx*k*o;if(nearRoad(x,z).d<11.5)continue;(rnd()<.75?bushes:rocks).push([x,hNear(x,z),z,.6+rnd()*.7])}}
+for(let s=4;s<q.len-4;s+=3.2){const a=scAt(q,s);for(const k of[-1,1]){const o=SW+1.1+rnd()*1.4,x=a.x-a.tz*k*o,z=a.z+a.tx*k*o;if(nearRoad(x,z).d<11.5)continue;(rnd()<.75?bushes:rocks).push([x,meshY(x,z),z,.6+rnd()*.7,qi])}}
 // arrow boards before each entry
 {let s=0;while(s<q.len&&nearRoad(scAt(q,s).x,scAt(q,s).z).d<11)s+=1;const a=scAt(q,s),k=((a.x*a.x+a.z*a.z)>0)?1:-1;for(const sgn of[-1,1]){const x=a.x-a.tz*sgn*(SW+1),z=a.z+a.tx*sgn*(SW+1);if(nearRoad(x,z).d<9.5)continue;
-const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),signM);b.position.set(x,hNear(x,z)+1.7,z);b.rotation.y=Math.atan2(-a.tx,-a.tz);S.add(b);const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),wood);post.position.set(x,hNear(x,z)+.6,z);S.add(post)}
+const b=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),signM);b.position.set(x,meshY(x,z)+2.1,z);b.rotation.y=Math.atan2(-a.tx,-a.tz);S.add(b);const post=new THREE.Mesh(new THREE.BoxGeometry(.12,2,.12),wood);post.position.set(x,meshY(x,z)+1,z);S.add(post)}
 if(!q.jump){// wooden barrier and bushes to smash through
 const w=scAt(q,s+2),yaw=Math.atan2(w.tx,w.tz);for(let i=-3;i<=3;i++){const x=w.x-w.tz*i*1.35,z=w.z+w.tx*i*1.35,y=hNear(x,z);
 const g=new THREE.Group();const post=new THREE.Mesh(new THREE.BoxGeometry(.18,1.1,.18),wood);post.position.y=.05;g.add(post);for(const hh of[.1,.5]){const pl=new THREE.Mesh(new THREE.BoxGeometry(1.3,.22,.08),hh>.3?red:wood);pl.position.y=hh;g.add(pl)}
 g.position.set(x,y+.55,z);g.rotation.y=yaw;S.add(g);breakables.push({m:g})}
-for(let i=-2;i<=2;i++){const b=scAt(q,s+4+rnd()*3),x=b.x-b.tz*i*1.7,z=b.z+b.tx*i*1.7,m=new THREE.Mesh(new THREE.IcosahedronGeometry(.75,0),leaf);m.position.set(x,hNear(x,z)+.5,z);S.add(m);breakables.push({m})}}}
+for(let i=-2;i<=2;i++){const b=scAt(q,s+4+rnd()*3),x=b.x-b.tz*i*1.7,z=b.z+b.tx*i*1.7,m=new THREE.Mesh(bushG,bushM);m.scale.setScalar(.9+rnd()*.3);m.rotation.y=rnd()*6;m.position.set(x,hNear(x,z),z);S.add(m);breakables.push({m})}}}
 if(q.jump){const n=6,deck=[];for(let i=0;i<=n;i++){const s=q.js-10+10*i/n,a=scAt(q,s),y=a.y+1.8*Math.pow(i/n,1.25)+.06;deck.push([[a.x+a.tz*SW,y,a.z-a.tx*SW],[a.x-a.tz*SW,y,a.z+a.tx*SW],i/3,true])}strip(deck,new THREE.MeshLambertMaterial({color:lin('#a8763f'),map:dt2,side:THREE.DoubleSide}));
 const e=scAt(q,q.js);for(const k of[-1,-.33,.33,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.25,1.9,.25),wood);leg.position.set(e.x-e.tz*k*SW,e.y+.9,e.z+e.tx*k*SW);S.add(leg)}
 const lip=new THREE.Mesh(new THREE.BoxGeometry(SW*2,.14,.3),red);lip.position.set(e.x,e.y+1.87,e.z);lip.rotation.y=Math.atan2(e.tx,e.tz);S.add(lip);
 const ws=[];for(let s=q.js+4;s<=q.js+12;s+=2){const a=scAt(q,s);ws.push([[a.x+a.tz*SW,a.y+.08,a.z-a.tx*SW],[a.x-a.tz*SW,a.y+.08,a.z+a.tx*SW],s/8,true])}strip(ws,water)}});
-const inst=(geo,mat,list,sy,lift)=>{const m=new THREE.InstancedMesh(geo,mat,list.length),mx=new THREE.Matrix4(),qq=new THREE.Quaternion(),e=new THREE.Euler();list.forEach(([x,y,z,s],i)=>{qq.setFromEuler(e.set(0,rnd()*6,0));mx.compose(new THREE.Vector3(x,y+s*lift,z),qq,new THREE.Vector3(s,s*sy,s));m.setMatrixAt(i,mx)});m.frustumCulled=false;S.add(m)};
-inst(new THREE.IcosahedronGeometry(1,0),leaf,bushes,.8,.4);inst(new THREE.DodecahedronGeometry(.9,0),stone,rocks,.75,.2)}
+const inst=(geo,mat,list,sy,lift)=>{for(let qi=0;qi<SC.length;qi++){const l=list.filter(t=>t[4]===qi);if(!l.length)continue;const gg=geo.clone(),m=new THREE.InstancedMesh(gg,mat,l.length),mx=new THREE.Matrix4(),qq=new THREE.Quaternion(),e=new THREE.Euler(),box=new THREE.Box3();
+l.forEach(([x,y,z,s],i)=>{box.expandByPoint(new THREE.Vector3(x,y,z));qq.setFromEuler(e.set(0,rnd()*6,0));mx.compose(new THREE.Vector3(x,y+s*lift,z),qq,new THREE.Vector3(s,s*sy,s));m.setMatrixAt(i,mx)});gg.boundingSphere=box.expandByScalar(3).getBoundingSphere(new THREE.Sphere());S.add(m)}};
+inst(bushG,bushM,bushes,1,-.08);inst(rockG,stone,rocks,.85,.12)}
 // nitro canisters
 const pickups=[];
 {const body=new THREE.MeshBasicMaterial({color:0x19c6ff}),cap=new THREE.MeshBasicMaterial({color:0xeaf6ff}),halo=new THREE.MeshBasicMaterial({color:0x19c6ff,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false});
