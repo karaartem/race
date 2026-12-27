@@ -404,6 +404,19 @@ for(let i=0;i<1;i++){const L=new THREE.Group(),trunk=new THREE.Mesh(new THREE.Cy
 for(const[x,y,z,k]of[[2.6,.5,.5,1.1],[3.6,.4,-.6,1.3],[4.4,.3,.3,1.5],[1.2,.5,-.4,.7]]){const b=new THREE.Mesh(bushG,bushM);b.position.set(x,y-.4,z);b.scale.setScalar(k);b.rotation.y=x*2;L.add(b)}
 for(const[x,a]of[[-1.5,.7],[.2,-.8],[1.8,.5]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.08,.16,1.5,5),bark);t.position.set(x,1.1,a*.4);t.rotation.set(a,0,.3);L.add(t)}
 S.add(L);TR.logs.push({m:L,x:0,z:0,tx:0,tz:1})}
+// a stack of logs on a rack beside the road, held by a striped post; scripted fall, no physics
+const postTex=(()=>{const c=document.createElement('canvas');c.width=32;c.height=128;const g=c.getContext('2d');for(let i=0;i<8;i++){g.fillStyle=i%2?'#ffd21a':'#d8322a';g.fillRect(0,i*16,32,16)}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t})();
+const postM=new THREE.MeshBasicMaterial({map:postTex}),wood=new THREE.MeshLambertMaterial({color:lin('#4a3424')});
+const makePile=()=>{const G=new THREE.Group(),logs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.46,.46,6.2,12,1),[bark,cut,cut],6);logs.frustumCulled=false;G.add(logs);
+const rack=new THREE.Group();for(const z of[-2.3,2.3]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.3,1.5,.3),wood);leg.position.set(9.1,.5,z);rack.add(leg);const arm=new THREE.Mesh(new THREE.BoxGeometry(3.6,.24,.34),wood);arm.position.set(9.6,1.2,z);arm.rotation.z=.06;rack.add(arm)}G.add(rack);
+const post=new THREE.Group(),p=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,2.4,10),postM);p.position.y=1.2;post.add(p);post.position.set(6.3,0,0);G.add(post);
+const rope=new THREE.Mesh(new THREE.BoxGeometry(2.6,.07,.07),new THREE.MeshBasicMaterial({color:0x222222}));rope.position.set(7.5,2.05,0);rope.rotation.z=.04;G.add(rope);
+// x across the road (positive = this side), y up: stacked on the rack, then spread over one half
+const from=[[8.6,1.75],[9.5,1.8],[10.4,1.85],[9.05,2.55],[9.95,2.6],[9.5,3.35]],to=[[2.6,.46],[4.4,.46],[3.4,.5],[3.0,1.25],[4.0,1.35],[3.5,.46]],yaw=[1.15,1.35,-1.2,1.5,.9,-1.45],dz=[-2.4,1.3,2.9,-.6,.9,-3.4];
+const M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YZX'),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1);
+G.set=t=>{from.forEach(([ax,ay],i)=>{const k=Math.max(0,Math.min(1,(t-i*.07)/.75)),m=k*k,x=ax+(to[i][0]-ax)*m,y=ay+(to[i][1]-ay)*m+Math.sin(Math.PI*k)*.9;e.set(Math.PI/2,yaw[i]*m,(x-ax)/-.46*(1-m*m));q.setFromEuler(e);M.compose(v.set(x,y,dz[i]*m),q,one);logs.setMatrixAt(i,M)});logs.instanceMatrix.needsUpdate=true;
+const f=Math.min(1,t*4);post.rotation.x=f*1.45;post.position.y=f*.1;rope.visible=t<.05};G.set(0);return G};
+TR.piles=[0,1].map(()=>{const G=makePile();S.add(G);return{G,on:false,fall:false,t:0,i:0,s:1,x:0,z:0,tx:0,tz:1,px:0,pz:0,fx:1,fz:0,mine:false,hurt:false}});
 const stripe=document.createElement('canvas');stripe.width=128;stripe.height=32;{const c=stripe.getContext('2d');c.fillStyle='#f2f2f2';c.fillRect(0,0,128,32);c.fillStyle='#d8322a';for(let x=-32;x<140;x+=40){c.beginPath();c.moveTo(x,32);c.lineTo(x+20,32);c.lineTo(x+44,0);c.lineTo(x+24,0);c.fill()}}
 const bm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(stripe)});bm.map.encoding=THREE.sRGBEncoding;treeMats.push(bm);
 const orange=new THREE.MeshLambertMaterial({color:lin('#ff6a13')}),white=new THREE.MeshLambertMaterial({color:lin('#eeeeee')});
@@ -413,7 +426,7 @@ for(let i=0;i<3;i++){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.
 const red_=new THREE.MeshLambertMaterial({color:lin('#c5302a')}),blue_=new THREE.MeshLambertMaterial({color:lin('#2456a8')}),ring_=new THREE.MeshLambertMaterial({color:lin('#22252a')}),yel=new THREE.MeshLambertMaterial({color:lin('#ffc21a')});
 for(let n=0;n<6;n++){const g=new THREE.Group(),b=new THREE.Group();b.add(new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,1.15,12),n%2?blue_:red_));
 for(const y of[-.38,.38]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.09,12,1,true),ring_);t.position.y=y;b.add(t)}b.add(new THREE.Mesh(new THREE.CylinderGeometry(.475,.475,.24,12,1,true),yel));
-if(n%2){b.rotation.z=Math.PI/2;b.rotation.y=n}g.add(b);prop(g,.9,1.3)}}
+b.rotation.z=Math.PI/2;b.rotation.y=n;g.add(b);prop(g,.9,1.3)}}
 const roadAt=(i,l)=>{const a=P[(i+599)%600],b=P[(i+1)%600],p=P[(i+600)%600],L=Math.hypot(b.x-a.x,b.z-a.z),tx=(b.x-a.x)/L,tz=(b.z-a.z)/L;return{x:p.x-tz*l,z:p.z+tx*l,y:p.y,tx,tz,yaw:Math.atan2(tx,tz),pitch:-Math.atan2(b.y-a.y,L)}};
 // ---- avalanches: rocky slopes beside the road; on every lap some of them come down ----
 const HR=23,HH=21;
@@ -475,19 +488,58 @@ if(Math.abs(a)<10&&b>1.4&&b<9.6){if(c.clock-c.snow>1){c.hit=Math.max(c.hit,Math.
 if(V>9){const f=1-(V-9)/V*Math.min(1,dt*3.4);c.vx*=f;c.vy*=f}else if(c.vx>=0&&V<6&&!key.brk&&!(c.dmg>=100)){c.vx+=dt*5}
 if(V>2){c.sv+=(Math.random()-.5)*Math.min(1,V/8)*.16;if(Math.random()<dt*(18+V*2))for(const s of[-.85,.85])spray(c.x-fx*1.5+fz*s,c.yy+.15,c.z-fz*1.5-fx*s,wx*.35+fz*s*2,wz*.35-fx*s*2,2)}}}}
 function frost(){const e=$('frost');e.style.transition='none';e.style.opacity=.95;void e.offsetWidth;e.style.transition='opacity 1.6s';e.style.opacity=0}
+// s says which half of the road the stack stands on and will block
+function placePile(o,i,s){const a=roadAt(i,0),G=o.G;G.position.set(a.x,a.y,a.z);G.rotation.set(a.pitch*s,a.yaw+(s<0?Math.PI:0),0,'YXZ');G.updateMatrixWorld();G.set(0);
+const c=G.localToWorld(new THREE.Vector3(3.6,0,0)),q=G.localToWorld(new THREE.Vector3(6.3,0,0)),x=G.localToWorld(new THREE.Vector3(1,0,0)).sub(G.position);
+Object.assign(o,{i,s,on:true,fall:false,t:0,x:c.x,z:c.z,tx:a.tx,tz:a.tz,px:q.x,pz:q.z,fx:x.x,fz:x.z,mine:false,hurt:false});G.visible=true}
+function placeKeg(o,i,l){const a=roadAt(i,l),m=o.m;m.position.set(a.x,a.y+.58,a.z);m.rotation.set(a.pitch,a.yaw,0,'YXZ');m.visible=true;m.children[0].rotation.set(0,0,0);o.p.visible=false;
+Object.assign(o,{i,l,on:true,out:false,t:0,v:null,x:a.x,z:a.z,tx:a.tx,tz:a.tz,floor:a.y+.47,mine:false,k:l>0?-1:1});o.p.position.set(a.x,a.y+.05,a.z);o.p.rotation.set(a.pitch,a.yaw,0,'YXZ')}
+function spillKeg(o,mine,vx,vz){o.out=true;o.mine=mine;o.t=0;o.v=new THREE.Vector3(vx*.8+(Math.random()-.5)*5,3+Math.random()*3,vz*.8+(Math.random()-.5)*5);o.p.visible=true;o.p.scale.setScalar(.12)}
+function friendSpill(i,l){let o=TR.kegs.find(k=>k.on&&k.i===i&&Math.abs(k.l-l)<.1);if(o&&o.out)return;if(!o){o=TR.kegs.find(k=>!k.out);if(!o)return;placeKeg(o,i,l)}spillKeg(o,false,0,0);toast('Друг разлил масло впереди')}
+function kegStep(dt){const c=car_,fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of TR.kegs){if(!o.on)continue;
+if(!o.out){const dx=o.x-c.x,dz=o.z-c.z;if(!c.air&&Math.abs(dx*fx+dz*fz)<2.7&&Math.abs(dz*fx-dx*fz)<1.3){const wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;spillKeg(o,true,wx,wz);c.vx*=.93;c.hit=Math.max(c.hit,4);SFX.beep();toast('Масло разлилось позади!');if(NET.racing)NET.drop({keg:1,i:o.i,l:o.l})}continue}
+o.t+=dt;o.p.scale.setScalar(Math.min(1,.12+o.t*1.1));if(o.v){o.v.y-=G*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;o.m.rotation.z+=dt*3.5;{let best=1e9;for(let k=-15;k<=40;k++){const q=P[(o.i+k+600)%600],d=(q.x-o.m.position.x)**2+(q.z-o.m.position.z)**2;if(d<best){best=d;o.floor=q.y+.47}}}if(o.m.position.y<o.floor&&o.v.y<0){o.m.position.y=o.floor;o.v=null;o.m.rotation.set(0,o.m.rotation.y,0);o.m.children[0].rotation.set(0,1,Math.PI/2)}}
+if(o.mine){if(Math.hypot(c.x-o.x,c.z-o.z)<10)continue;o.mine=false}
+const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if(o.t>.4&&!c.air&&(a/5.2)**2+(b/3.6)**2<1){if(c.clock-c.oil>1.5&&Math.abs(c.vx)>7){c.r+=o.k*Math.min(1,c.vx/24)*1.8;c.dd=0;c.sl=0;c.sla=0}c.oil=c.clock}}}
+function dropPile(o,mine){o.fall=true;o.mine=mine;o.t=-.3}
+// the friend knocked a stack over: show the same one here, and take away anything it would lie on
+function friendDrop(i,s){let o=TR.piles.find(p=>p.on&&p.i===i&&p.s===s);if(o&&o.fall)return;if(!o){o=TR.piles.find(p=>!p.fall);if(!o)return;placePile(o,i,s)}
+for(const k of[...TR.oil,...TR.ice,...TR.logs])if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.x=k.z=1e5;k.m.visible=false}
+for(const k of TR.props)if(Math.hypot(k.m.position.x-o.x,k.m.position.z-o.z)<25){k.hit=1;k.v=null;k.m.visible=false}
+for(const k of TR.kegs)if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.on=false;k.m.visible=k.p.visible=false}
+dropPile(o,false);toast('Друг обрушил брёвна впереди')}
+function pileStep(dt){const c=car_,fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of TR.piles){if(!o.on)continue;
+o.G.visible=!mode||(o.x-c.x)**2+(o.z-c.z)**2<250*250;
+if(!o.fall){const dx=o.px-c.x,dz=o.pz-c.z;if(Math.abs(dx*fx+dz*fz)<2.6&&Math.abs(dz*fx-dx*fz)<1.25){dropPile(o,true);c.vx*=.94;c.hit=Math.max(c.hit,4);SFX.beep();toast('Брёвна посыпались позади!');if(NET.racing)NET.drop({i:o.i,s:o.s})}continue}
+if(o.t<1.4){o.t+=dt;o.G.set(Math.max(0,o.t))}
+if(o.t<.35||c.air)continue;if(o.mine){if(Math.hypot(c.x-o.x,c.z-o.z)<10)continue;o.mine=false;o.hurt=true}
+const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz,cf=fx*o.tx+fz*o.tz,cs=fz*o.tx-fx*o.tz,
+pa=Math.abs(cf)*2.3+Math.abs(cs)*.9+2.3-Math.abs(a),pb=Math.abs(cs)*2.3+Math.abs(cf)*.9+2.6-Math.abs(b);if(pa<=0||pb<=0)continue;
+let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;
+if(o.t<1.1&&!o.hurt){// caught while they are still rolling: one hard knock towards the free half
+o.hurt=true;c.dmg=Math.min(100,(c.dmg||0)+10);c.bump=c.clock;c.hit=Math.max(c.hit,11);wx=wx*.45-o.fx*7;wz=wz*.45-o.fz*7;c.dd=0;c.sl=0;c.sla=0;if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')}
+// pushed out towards the free half when caught deep inside, so nobody is trapped under the logs
+const side=dx*o.fx+dz*o.fz;let nx,nz,d;if(pa<pb&&Math.abs(a)>1.2){const k=a<0?-1:1;nx=o.tx*k;nz=o.tz*k;d=pa}else{nx=-o.fx;nz=-o.fz;d=Math.min(pb,.12+Math.max(0,side))}
+c.x+=nx*d;c.z+=nz*d;const vn=wx*nx+wz*nz;if(vn<0){wx-=1.1*vn*nx;wz-=1.1*vn*nz;wx*=.92;wz*=.92;c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}
+c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz}}
 function layTraps(lap){const r=rng(TR.seed*1009+lap*7919),used=[],busy=[...SC.flatMap(q=>[q.ia,q.ib]),60,150,240,320,480,495,512,530,545];
 avLay(r,lap,used);
 // every trap gets its own stretch of road; if the lap is crowded, gaps shrink but never to zero
-const spot=()=>{let all=[];for(const[gap,edge]of[[40,14],[30,14],[24,11],[18,9],[13,7]]){all=[];for(let i=55;i<555;i++)if(busy.every(b=>Math.abs(b-i)>edge)&&used.every(u=>Math.abs(u-i)>gap))all.push(i);if(all.length)break}
-const i=all.length?all[r()*all.length|0]:55+(r()*500|0);used.push(i);return i};
+const spot=(ok=()=>true)=>{let all=[];for(const[gap,edge]of[[40,14],[30,14],[24,11],[18,9],[13,7]]){all=[];for(let i=55;i<555;i++)if(ok(i)&&busy.every(b=>Math.abs(b-i)>edge)&&used.every(u=>Math.abs(u-i)>gap))all.push(i);if(all.length)break}
+const i=all.length?all[r()*all.length|0]:200+(r()*60|0);used.push(i);return i};
+for(const o of[...TR.oil,...TR.ice,...TR.logs,...TR.props])o.m.visible=true;
+const clear=i=>!(i>TU.a-12&&i<TU.b+12)&&!(i>BRG.a-12&&i<BRG.b+12),piles=r()<.5?1:2;
+TR.piles.forEach((o,n)=>{o.on=n<piles;o.fall=false;o.G.visible=o.on;if(o.on)placePile(o,spot(clear),r()<.5?-1:1)});
+if(!TR.kegs)TR.kegs=[0,1].map(()=>{const m=TR.props[14].m.clone(),p=TR.oil[0].m.clone();S.add(m,p);return{m,p}});
+TR.kegs.forEach(o=>placeKeg(o,spot(clear),(r()*2-1)*3));
 const put=(o,i,l,lift)=>{const a=roadAt(i,l);o.m.position.set(a.x,a.y+lift,a.z);o.m.rotation.set(a.pitch,a.yaw,0,'YXZ');Object.assign(o,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})};
 for(const L of TR.logs){const i=spot(),s=r()<.5?-1:1,a=roadAt(i,s*3.6);L.m.position.set(a.x,a.y,a.z);L.m.rotation.set(0,a.yaw+(s>0?Math.PI:0),0);{const w=roadAt(i-14,7.9);TR.signs[3].position.set(w.x,w.y,w.z);TR.signs[3].rotation.y=w.yaw}Object.assign(L,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})}
 for(let n=0;n<2;n++){const i=spot(),s=r()<.5?-1:1;for(let k=0;k<7;k++){const o=TR.props[n*7+k],bar=k<4,j=bar?i:i-9+(k-4)*3,l=s*(bar?1.3+k*1.75:6.6-(k-4)*2.2);put(o,j,l,bar?.55:0);o.v=null;o.hit=0;o.floor=o.m.position.y-(bar?.35:0)}}
 TR.oil.forEach((o,n)=>{const i=spot(),l=(r()*2-1)*2.8;put(o,i,l,.05);o.k=r()<.5?-1:1;
-for(let k=0;k<2;k++){const b=TR.props[14+n*2+k],side=(l>0?-1:1)*(k?-1:1),lift=k?.47:.58;put(b,i+(k?2:-1),Math.max(-6.2,Math.min(6.2,l+side*3.6)),lift);b.v=null;b.hit=0;b.floor=b.m.position.y-lift+.46}const a=roadAt(i-11,7.9);TR.signs[n].position.set(a.x,a.y,a.z);TR.signs[n].rotation.y=a.yaw});
+for(let k=0;k<2;k++){const b=TR.props[14+n*2+k],side=(l>0?-1:1)*(k?-1:1),lift=.47;put(b,i+(k?2:-1),Math.max(-6.2,Math.min(6.2,l+side*3.6)),lift);b.v=null;b.hit=0;b.floor=b.m.position.y-lift+.46}const a=roadAt(i-11,7.9);TR.signs[n].position.set(a.x,a.y,a.z);TR.signs[n].rotation.y=a.yaw});
 TR.ice.forEach(o=>{const i=spot(),l=(r()*2-1)*2.4;put(o,i,l,.045)})}
 layTraps(0);
-function traps(){avStep(1/120);const c=car_;if(c.air)return;const fx=Math.sin(c.h),fz=Math.cos(c.h);
+function traps(){avStep(1/120);pileStep(1/120);kegStep(1/120);const c=car_;if(c.air)return;const fx=Math.sin(c.h),fz=Math.cos(c.h);
 for(const o of TR.ice){const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if((a/6.4)**2+(b/3.9)**2<1)c.ice=c.clock}
 for(const o of TR.oil){const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if((a/5.2)**2+(b/3.6)**2<1){if(c.clock-c.oil>1.5&&Math.abs(c.vx)>7){c.r+=o.k*Math.min(1,c.vx/24)*1.8;c.dd=0;c.sl=0;c.sla=0}c.oil=c.clock}}
 for(const o of TR.props){if(o.hit)continue;const dx=o.m.position.x-c.x,dz=o.m.position.z-c.z,al=dx*fx+dz*fz,si=dz*fx-dx*fz;if(Math.abs(al)<2.7&&Math.abs(si)<o.r){const wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;o.hit=1;o.v=new THREE.Vector3(wx*.8+(Math.random()-.5)*5,2.5+Math.random()*3.5,wz*.8+(Math.random()-.5)*5);c.vx*=o.slow;c.vy*=o.slow;c.hit=Math.max(c.hit,o.slow<.9?8:3)}}
@@ -581,7 +633,7 @@ $('snd').onclick=()=>{SFX.on=!SFX.on;$('snd').textContent=SFX.on?'Звук: да
 $('menu').onclick=()=>{NET.leaveRace();mode=null;a0=null;$('msg').textContent='';$('start').hidden=false;garage()};
 
 const car_={s:0,x:0,z:0,h:0,vx:0,vy:0,r:0,steer:0,n:3,yy:0,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,i:5,ax:0,ay:0,lap:0,t:0,best:null,half:false,y:0};
-function reset(){repair();if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,oil:-9,ice:-9,land:-9,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
+function reset(){repair();if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,oil:-9,ice:-9,land:-9,bump:-9,ram:-9,told:-9,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
 function restore(b){if(!b.p0){b.p0=b.m.position.clone();b.r0=b.m.rotation.clone();return}b.m.position.copy(b.p0);b.m.rotation.copy(b.r0);b.v=null;b.hit=false}
 function locate(){let best=1e9,bi=car_.i;for(let i=0;i<600;i++){const d=(P[i].x-car_.x)**2+(P[i].z-car_.z)**2;if(d<best){best=d;bi=i}}
 let p=P[bi],q=P[(bi+1)%600],dx=q.x-p.x,dz=q.z-p.z,t=((car_.x-p.x)*dx+(car_.z-p.z)*dz)/(dx*dx+dz*dz);
@@ -643,11 +695,12 @@ pair(l,id,rtt){if(this.conn)return;this.link=l;this.friendId=id;this.conn=true;t
 for(const x of this.links)if(x!==l)x.close();this.links=[l];$('netb').textContent='Друг в комнате ✓';$('msg').textContent='';$('netp').hidden=!!mode;
 const hb=this.hb=()=>{const now=performance.now();if(now-this.tick>3500)this.seen=now;this.tick=now;if(now-this.seen>150000)return this.lost();
 if(this.quiet())this.theirs=null;
-this.send({t:'hb',at:now,round:this.round,ready:this.mine?this.mine.car:null,go:this.lastGo,fin:this.done&&this.best?{...this.best,round:this.round}:null});this.view()};
+this.send({t:'hb',at:now,round:this.round,ready:this.mine?this.mine.car:null,go:this.lastGo,drops:this.racing||this.done?this.mineDrops.slice(-4):null,fin:this.done&&this.best?{...this.best,round:this.round}:null});this.view()};
 this.timers.forEach(clearInterval);this.timers=[setInterval(hb,800)];hb()},
 lost(){const was=this.racing;this.close();$('msg').textContent='Друг отключился.';if(was)toast('Друг отключился');this.say('Друг отключился. Создайте комнату заново.');if(!mode)$('netp').hidden=false},
 got(m){if(m.t==='hb'){this.send({t:'pong',at:m.at});
 if(m.go)this.onGo(m.go);
+if(Array.isArray(m.drops))m.drops.forEach(d=>this.queue(d));
 this.theirs=m.ready!==null&&m.round===this.round?{car:m.ready}:null;if(this.theirs)ensureCar(this.theirs.car);
 if(m.fin&&m.fin.round===this.round&&(this.racing||this.done)&&!this.friend){this.friend=m.fin;this.table();if(this.racing)toast('Друг финишировал')}
 this.view();this.tryStart()}
@@ -655,6 +708,7 @@ else if(m.t==='pong'){const r=Math.min(600,performance.now()-m.at);this.rtt=this
 else if(m.t==='go')this.onGo(m.go)
 else if(m.t==='s'){if(!this.racing&&!this.done)return;this.other=m;this.other.at=performance.now()}
 else if(m.t==='bye')this.lost();
+else if(m.t==='drop')this.queue(m.d);else if(m.t==='ram'){if(this.racing||this.done){car_.bump=car_.clock;this.harm(m.a>3?4:2,0,-2.2)}}
 else if(m.t==='left'){this.theirs=null;this.other=null;if(this.ghost)this.ghost.visible=false;toast('Друг вышел из гонки');$('msg').textContent='Друг вышел из гонки.'}},
 onGo(g){if(this.host||g.round!==this.round||!this.mine)return;this.theirs={car:g.car};this.round++;this.start(g.seed,0)},
 ready(m){this.mine={car:curCar,mode:m};$('msg').textContent=this.theirs?'Стартуем…':'Вы готовы. Ждём друга…';this.view();this.tryStart()},
@@ -663,7 +717,7 @@ async start(seed,delay){if(!this.mine||!this.theirs)return;clearTimeout(tiltT);c
 $('res').hidden=true;$('netp').hidden=true;$('msg').textContent='';reset();car_.best=null;begin(mine.mode);TR.seed=seed;layTraps(0);
 const side=this.host?-3:3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
 this.makeGhost(theirs.car);this.other={x:car_.x-2*fz*side,z:car_.z+2*fx*side,y:car_.y,h:car_.h,vx:0,vz:0,p:car_.i,at:performance.now()};this.ghost.position.set(this.other.x,this.other.y,this.other.z);this.ghost.rotation.y=car_.h;
-this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+5500+delay},
+this.mineDrops=[];this.waiting=[];this.seen_=new Set();this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+5500+delay},
 makeGhost(i){if(this.ghost)S.remove(this.ghost);const k=cars[i],g=this.ghost=new THREE.Group();for(const part of[k.body,...k.wheels]){const c=part.clone();c.visible=true;g.add(c)}
 // the friend's paint gets its own shape, so my dents do not show on their car
 g.traverse(o=>{if(o.isMesh&&o.material.isMeshPhysicalMaterial){const src=o.geometry,g2=src.clone();if(src.userData.p0){g2.attributes.position.array.set(src.userData.p0);g2.attributes.normal.array.set(src.userData.n0)}g2.userData={};o.geometry=g2}})
@@ -673,7 +727,7 @@ prog(){const c=car_;return c.lap*600+(!c.half&&c.i>500?c.i-600:c.i)},
 frame(dt,h,X,Y,Z){const now=performance.now(),el=$('count');
 if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'Приготовьтесь':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.beep()}}
 if(!this.conn||!this.ghost)return;
-this.sendT+=dt;if(this.sendT>.066&&!this.link.busy()){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog()})}
+this.sendT+=dt;if(this.sendT>.066&&!this.link.busy()){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog(),st:c.steer})}
 const o=this.other,g=this.ghost;if(!o)return;const quiet=now-o.at>5000&&this.racing&&!this.friend;if(quiet&&g.visible)toast('Связь с другом пропала');g.visible=!quiet;
 const age=Math.min(.35,(now-o.at+this.rtt/2)/1000),tx=o.x+o.vx*age,tz=o.z+o.vz*age,a=1-Math.exp(-dt*12);
 if(Math.hypot(tx-g.position.x,tz-g.position.z)>18)g.position.set(tx,o.y,tz);else{g.position.x+=(tx-g.position.x)*a+o.vx*dt*(1-a);g.position.z+=(tz-g.position.z)*a+o.vz*dt*(1-a);g.position.y+=(o.y+.06-g.position.y)*a}
@@ -683,14 +737,28 @@ if(Math.abs(g.position.x-c.x)>7||Math.abs(g.position.z-c.z)>7)return;
 const fx=Math.sin(c.h),fz=Math.cos(c.h),ox=Math.sin(g.rotation.y),oz=Math.cos(g.rotation.y);let px=0,pz=0;
 for(const a of[-1.35,1.35])for(const b of[-1.35,1.35]){const dx=c.x+fx*a-(g.position.x+ox*b),dz=c.z+fz*a-(g.position.z+oz*b),d=Math.hypot(dx,dz);if(d<1.95&&d>.01){const k=(1.95-d)/d*.25;px+=dx*k;pz+=dz*k}}
 if(!px&&!pz)return;c.x+=px;c.z+=pz;const L=Math.hypot(px,pz),nx=px/L,nz=pz/L;let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const rv=(wx-o.vx)*nx+(wz-o.vz)*nz;
-if(rv<0){wx-=.6*rv*nx;wz-=.6*rv*nz;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(rv<-3)c.hit=Math.max(c.hit,-rv)}},
+const closing0=(o.vx*fx+o.vz*fz)-(wx*fx+wz*fz);if(rv<0){wx-=.6*rv*nx;wz-=.6*rv*nz;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(rv<-3){c.hit=Math.max(c.hit,-rv);c.bump=c.clock}}
+// contact alone never counts as a crash; damage follows who did what to whom
+const dgx=g.position.x-c.x,dgz=g.position.z-c.z,along=dgx*fx+dgz*fz,side=Math.sign(dgx*fz-dgz*fx)||1;
+const same=fx*ox+fz*oz>.5;
+if(along<-2){if(same&&closing0>2)this.harm(closing0>9?4:2,0,-2.2)}
+else if(along>2){if(same&&-closing0>2&&c.clock-c.told>3){c.told=c.clock;this.send({t:'ram',a:-closing0>9?4:2})}}
+else{const mine=c.steer*side>.15,theirs=(o.st||0)*(Math.sign(-dgx*oz+dgz*ox)||1)>.15,
+p=P[c.i],q=P[(c.i+1)%600],l=Math.hypot(q.x-p.x,q.z-p.z),lx=-(q.z-p.z)/l,lz=(q.x-p.x)/l,my=(c.x-p.x)*lx+(c.z-p.z)*lz,his=(g.position.x-p.x)*lx+(g.position.z-p.z)*lz;
+if(theirs&&Math.abs(my)>7&&(my-his)*Math.sign(my)>.8)this.harm(4,side,0);else if(theirs&&mine&&!(Math.abs(his)>7&&(his-my)*Math.sign(his)>.8))this.harm(2,side,0)}},
+mineDrops:[],waiting:[],seen_:new Set(),
+drop(d){d.lap=car_.lap;d.r=this.round;this.mineDrops.push(d);this.send({t:'drop',d})},
+queue(d){if(!d||d.r!==this.round||!(this.racing||this.done))return;const key=[d.lap,d.keg?1:0,d.i,d.s||d.l].join();if(this.seen_.has(key))return;this.seen_.add(key);this.waiting.push(d);this.applyDrops()},
+// the same lap has the same layout on both phones: show it now, or when I get to that lap
+applyDrops(){this.waiting=this.waiting.filter(d=>{if(d.lap>car_.lap)return true;if(d.lap===car_.lap){if(d.keg)friendSpill(d.i|0,Math.max(-3,Math.min(3,+d.l||0)));else friendDrop(d.i|0,d.s<0?-1:1)}return false})},
+harm(amount,lx,lz){const c=car_;if(c.clock-c.ram<3||c.dmg>=100)return;c.ram=c.clock;c.dmg=Math.min(100,(c.dmg||0)+amount);dent(lx,lz,.45);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')},
 lapDone(){const c=car_,sum=this.laps.reduce((a,b)=>a+b,0),t=this.time-sum;this.laps.push(t);
 if(this.laps.length<3)return toast('Круг '+(this.laps.length+1)+' из 3');
 this.racing=false;this.done=true;this.best={time:this.time,best:Math.min(...this.laps)};this.table();$('res').hidden=false},
 table(){const f=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'),me=this.best,fr=this.friend;if(!me)return;
 const rows=[['Вы',me],['Друг',fr]].sort((a,b)=>(a[1]?a[1].time:1e9)-(b[1]?b[1].time:1e9));
 $('rtab').innerHTML='<tr><td></td><td>Время</td><td>Лучший круг</td></tr>'+rows.map(([n,r],i)=>`<tr><td>${i+1}. ${n}</td><td>${r?f(r.time):'ещё едет'}</td><td>${r?f(r.best):'—'}</td></tr>`).join('')},
-stop(){this.racing=this.done=this.hold=false;this.other=null;if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
+stop(){this.racing=this.done=this.hold=false;this.other=null;this.mineDrops=[];this.waiting=[];if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
 leaveRace(){if(this.racing)this.send({t:'left'});this.stop()},
 hud(){if(!this.ghost||!this.other)return;const n=this.friend?2:this.prog()>=this.other.p+Math.hypot(this.other.vx,this.other.vz)*(this.rtt/2+33)/2700?1:2;$('place').textContent=this.done?'':n+' место · круг '+Math.min(3,this.laps.length+1)+' из 3'}};
 $('netb').onclick=()=>{$('netp').hidden=false;if(!NET.room)NET.say('Один создаёт комнату, второй вводит код.');NET.view()};
@@ -705,7 +773,7 @@ for(const k of pickups)if(c.clock>=k.off&&c.n<=2.95&&Math.hypot(c.x-k.x,c.z-k.z)
 for(const b of breakables){if(b.hit){if(c.clock-b.hit>18&&Math.hypot(c.x-b.p0.x,c.z-b.p0.z)>40)restore(b);continue}
 if(Math.hypot(c.x-b.m.position.x,c.z-b.m.position.z)<2.1&&Math.abs(c.yy+.6-b.m.position.y)<1.6){const s=Math.sin(c.h),co=Math.cos(c.h),wx=s*c.vx+co*c.vy,wz=co*c.vx-s*c.vy;b.hit=c.clock||.001;
 b.v=new THREE.Vector3(wx*.75+(Math.random()-.5)*5,3+Math.random()*4,wz*.75+(Math.random()-.5)*5);b.floor=b.m.position.y-.4;c.vx*=.975;c.hit=Math.max(c.hit,4)}}
-if(mode){c.t+=1/120;if(c.i>200&&c.i<430)c.half=true;if(c.half&&c.i<30){if(c.best===null||c.t<c.best)c.best=c.t;c.t=0;c.half=false;c.lap++;layTraps(c.lap);if(NET.racing)NET.lapDone();else if(!NET.done)toast('Круг '+(c.lap+1)+': ловушки переехали')}}
+if(mode){c.t+=1/120;if(c.i>200&&c.i<430)c.half=true;if(c.half&&c.i<30){if(c.best===null||c.t<c.best)c.best=c.t;c.t=0;c.half=false;c.lap++;layTraps(c.lap);NET.applyDrops();if(NET.racing)NET.lapDone();else if(!NET.done)toast('Круг '+(c.lap+1)+': ловушки переехали')}}
 if(mode){traps();NET.collide()}}
 function rampWall(c){const fx=Math.sin(c.h),fz=Math.cos(c.h),dir=c.vx<0?-1:1;
 for(const k of[2.2*dir,0]){const n=scNear(c.x+fx*k,c.z+fz*k);if(n&&rampH(n)>0&&rampH(n)-(c.yy-n.y)>.85)return true}return false}
@@ -809,7 +877,7 @@ const a=P_.array,n=N_.array,R2=.75*.75,amax=N_.normalized?(n instanceof Int8Arra
 const w=(1-d2/R2)*power,w2=Math.sin(a[i]*23+a[i+2]*31)*.5+Math.sin(a[i+1]*41+a[i+2]*17)*.5,l=Math.hypot(a[i],a[i+2])||1,push=w*(.05+.04*w2);a[i]-=a[i]/l*push;a[i+2]-=a[i+2]/l*push;
 for(let j=0;j<3;j++)n[i+j]=Math.max(-amax,Math.min(amax,n[i+j]+Math.sin(a[i+(j+1)%3]*37+j)*.3*w*amax))}P_.needsUpdate=N_.needsUpdate=true}}
 function repair(){if(!dented)return;for(const g of dented){g.attributes.position.array.set(g.userData.p0);g.attributes.normal.array.set(g.userData.n0);g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}}
-function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&c.clock-c.snow>.3&&!(c.clock-c.land<.4)){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
+function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&c.clock-c.snow>.3&&!(c.clock-c.land<.4)&&!(c.clock-c.bump<.3)){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
 const s=Math.sin(c.h),co=Math.cos(c.h);let lx=(Math.random()-.5)*1.6,lz=c.vx<0?-2.2:2.2;if(c.scx!==undefined&&c.scrape>0){const dx=c.scx-c.x,dz=c.scz-c.z;lx=co*dx-s*dz;lz=s*dx+co*dz}dent(lx,lz,.5+power*.8)}
 if(!SFX.on||!SFX.ac)c.hit=0;
 if((c.dmg||0)>55){smT+=dt;if(smT>.09){smT=0;const p=smoke[si++%smoke.length];p.userData.a=0;p.position.set(X+Math.sin(HD)*1.7,Y+.9,Z+Math.cos(HD)*1.7)}}}
