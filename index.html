@@ -554,7 +554,7 @@ function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x===null)re
 if(Math.hypot(g.x,g.y)<2){tilt*=.85;return}
 const a=Math.atan2(g.y,g.x),d=a-Math.PI*Math.round(a/Math.PI);
 const v=Math.abs(d)<.03?0:d-Math.sign(d)*.03;tilt+=(Math.max(-1,Math.min(1,-v/.45))-tilt)*.35}
-function begin(m){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();TR.seed=1+Math.random()*1e6|0;reset();car_.best=null;layTraps(0);mode=m;SFX.init();document.body.dataset.mode=m;document.body.classList.remove('garage');$('start').hidden=true;S.add(car);lod(1);lamps.forEach(l=>l.visible=true);first=true;acc_=0}
+function begin(m){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();TR.seed=1+Math.random()*1e6|0;reset();car_.best=null;layTraps(0);mode=m;PERF.mark('старт');SFX.init();document.body.dataset.mode=m;document.body.classList.remove('garage');$('start').hidden=true;S.add(car);lod(1);lamps.forEach(l=>l.visible=true);first=true;acc_=0}
 $('m_btn').onclick=()=>go('btn');if(matchMedia('(pointer:fine)').matches){$('kbhint').hidden=false;kbd=true}
 function go(m){SFX.init();NET.conn?NET.ready(m):begin(m)}
 $('m_tilt').onclick=async()=>{const msg=$('msg');SFX.init();
@@ -795,7 +795,7 @@ flG.setAttribute('position',new THREE.BufferAttribute(flP,3).setUsage(THREE.Dyna
 const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:softDot,size:.17,transparent:true,depthWrite:false,opacity:.9}));flakes.frustumCulled=false;flakes.visible=false;S.add(flakes);
 let snowT=0,flT=0,snowSaid=false;
 const wrap=(v,m,h_)=>v<m-h_?v+h_*2:v>m+h_?v-h_*2:v;
-function snowFx(c,dt){const on=!!mode&&c.lap>=1;if(!c.lap){snowT=0;snowSaid=false}if(on){snowT+=dt;if(!snowSaid){snowSaid=true;toast('Пошёл снег')}}
+function snowFx(c,dt){const on=!!mode&&c.lap>=1;if(!c.lap){snowT=0;snowSaid=false}if(on){snowT+=dt;if(!snowSaid){snowSaid=true;PERF.mark('пошёл снег');toast('Пошёл снег')}}
 uSnow.value=mode||snowT?Math.min(.55,Math.max(0,snowT-3)/45):0;const amt=Math.min(1,snowT/10);flakes.visible=amt>0&&!(c.i>TU.a-2&&c.i<TU.b+2);if(!flakes.visible)return;flT+=dt;const n=amt*FN|0;flG.setDrawRange(0,n);
 const cx=C.position.x,cy=C.position.y,cz=C.position.z;for(let i=0;i<n;i++){const k=i*3;flP[k]=wrap(flP[k]+(Math.sin(flT*1.3+i)*.6+1.1)*dt,cx,22);flP[k+1]=wrap(flP[k+1]-(1.6+i%5*.25)*dt,cy+2,8);flP[k+2]=wrap(flP[k+2]+Math.cos(flT+i*1.7)*.5*dt,cz,22)}
 flG.attributes.position.needsUpdate=true}
@@ -875,23 +875,36 @@ function show(dt){orb.idle+=dt;if(orb.idle>2.5&&!orb.p.size)orb.yaw+=dt*.3;const
 C.position.set(Math.sin(orb.yaw)*cp*d,.6+Math.sin(orb.pitch)*d,Math.cos(orb.yaw)*cp*d);C.lookAt(0,.2,0);C.fov=40;C.updateProjectionMatrix();R.render(GAR,C)}
 addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);redraw=false}});
 // frame log: where on the lap frames drop, and whether it is game logic, draw calls or the graphics chip
-const PERF={draw:0,sec:[],time:[],w:null,bad:[],t:0,
-add(raw,js){if(!mode||raw<=0||raw>1)return;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%600)/60);
+const PERF={draw:0,sec:[],time:[],w:null,bad:[],t:0,ev:[],prev:0,skip:false,fence:null,f0:0,f1:0,
+mark(s){if(this.ev.length<40)this.ev.push(this.t.toFixed(0)+'с '+s)},
+// every screen callback, drawn or skipped: shows the real refresh rate, a busy browser and a late graphics chip
+cb(now){const d=now-this.prev;this.prev=now;if(!mode)return;const w=this.w||(this.w=this.fresh());
+if(d>0&&d<1000)w.r[d<9.5?0:d<10.5?1:d<12?2:d<14?3:d<18?4:5]++;const lag=Math.max(0,performance.now()-now);w.lag+=lag;w.lagN++;w.lagMax=Math.max(w.lagMax,lag);
+if(this.fence){const gl=R.getContext();if(gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.SIGNALED){const g=performance.now()-this.f0;w.gpu+=g;w.gpuN++;w.gpuMax=Math.max(w.gpuMax,g);gl.deleteSync(this.fence);this.fence=null}
+else if(performance.now()-this.f0>500){gl.deleteSync(this.fence);this.fence=null}}},
+drawn(){const gl=R.getContext();if(!mode||this.fence||!gl.fenceSync)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();this.f0=performance.now()},
+// the same small sum every time: if it gets slower, the phone has lowered its processor speed
+bench(){const a=performance.now();let x=0;for(let i=1;i<1200000;i++)x=(x+Math.imul(i,2654435761))|0;this.f1=x;return performance.now()-a},
+fresh(){return{n:0,ms:0,calc:0,draw:0,max:0,tri:0,slow:0,r:[0,0,0,0,0,0],k:[0,0,0,0,0],lag:0,lagN:0,lagMax:0,gpu:0,gpuN:0,gpuMax:0,v:0,calls:0}},
+add(raw,js){if(this.skip){this.skip=false;return}if(!mode||raw<=0||raw>1)return;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%600)/60);
 const put=o=>{o.n++;o.ms+=ms;o.calc+=calc;o.draw+=this.draw;o.max=Math.max(o.max,ms);o.tri+=R.info.render.triangles;if(ms>25)o.slow++};
-const fresh=()=>({n:0,ms:0,calc:0,draw:0,max:0,tri:0,slow:0});put(this.sec[k]||(this.sec[k]=fresh()));
-if(!this.w)this.w=fresh();put(this.w);this.t+=raw;
-if(this.w.ms>=10000){this.time.push({at:Math.round(this.t),...this.w,px:R.domElement.width,car:curCar,mood:mi});if(this.time.length>60)this.time.shift();this.w=null;this.save()}
+put(this.sec[k]||(this.sec[k]=this.fresh()));
+if(!this.w)this.w=this.fresh();put(this.w);this.w.k[ms<=18?0:ms<=22?1:ms<=26?2:ms<=34?3:4]++;this.w.v+=Math.abs(c.vx)*3.6;this.w.calls+=R.info.render.calls;this.t+=raw;
+if(this.w.ms>=10000){const cpu=this.bench();this.skip=true;this.time.push({at:Math.round(this.t),...this.w,px:R.domElement.width,car:curCar,mood:mi,cpu,lap:c.lap+1,snow:uSnow.value,dmg:c.dmg||0,pr:PR});if(this.time.length>60)this.time.shift();this.w=null;this.save()}
 if(ms>40&&this.bad.length<25)this.bad.push(`${this.t.toFixed(0)}с участок ${k+1}: кадр ${ms.toFixed(0)}мс, расчёты ${calc.toFixed(0)}, отрисовка ${this.draw.toFixed(0)}${c.air?', в прыжке':''}${c.dd?', дрифт':''}`)},
 text(){const f=o=>`${Math.round(1000*o.n/o.ms)} FPS, худший ${o.max.toFixed(0)}мс, долгих ${(100*o.slow/o.n).toFixed(1)}%, расчёты ${(o.calc/o.n).toFixed(1)}мс, отрисовка ${(o.draw/o.n).toFixed(1)}мс, треуг. ${Math.round(o.tri/o.n/1000)}k`;
-return['ОТЧЁТ О КАДРАХ v1'+(cap60?', режим ровные 60':''),navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
+const g=o=>o.r?`\n   экран звал <9.5/10.5/12/14/18/больше мс: ${o.r.join('/')}; кадры ≤18/22/26/34/больше: ${o.k.join('/')}; задержка ${(o.lag/(o.lagN||1)).toFixed(1)} (макс ${o.lagMax.toFixed(0)})мс; видеочип ${o.gpuN?(o.gpu/o.gpuN).toFixed(1)+' (макс '+o.gpuMax.toFixed(0)+')':'нет'}мс; тест процессора ${o.cpu?o.cpu.toFixed(1):'-'}мс; круг ${o.lap||'-'}, снег ${o.snow!==undefined?o.snow.toFixed(2):'-'}, урон ${o.dmg!==undefined?Math.round(o.dmg):'-'}%, скорость ${Math.round(o.v/(o.n||1))}, вызовов ${Math.round(o.calls/(o.n||1))}, чёткость ${o.pr||'-'}`:'';
+return['ОТЧЁТ О КАДРАХ v2'+(cap60?', режим ровные 60':''),navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
 '',  'ПО УЧАСТКАМ КРУГА (1-10):',...this.sec.map((o,i)=>o?`${i+1}: ${f(o)}`:null).filter(Boolean),
-'','ПО ВРЕМЕНИ (каждые 10с):',...this.time.map(o=>`${o.at}с: ${f(o)}, ширина ${o.px}, машина ${o.car}, время суток ${o.mood}`),
-this.w?`сейчас: ${f(this.w)}`:'','','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
+'','ПО ВРЕМЕНИ (каждые 10с):',...this.time.map(o=>`${o.at}с: ${f(o)}, ширина ${o.px}, машина ${o.car}, время суток ${o.mood}${g(o)}`),
+this.w?`сейчас: ${f(this.w)}`:'','','СОБЫТИЯ:',...this.ev,'','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
 save(){try{localStorage.setItem('perf',this.text())}catch(e){}}};
 let cap60=true;try{cap60=localStorage.getItem('cap')!=='0'}catch(e){}
 const capText=()=>$('cap').textContent=cap60?'Кадры: ровные 60':'Кадры: до 120';capText();
 $('cap').onclick=()=>{cap60=!cap60;capText();try{localStorage.setItem('cap',cap60?'1':'0')}catch(e){}};
-function frame(now){if(cap60&&now-last<14)return requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}const j0=performance.now();if(mode){tick(dt);PERF.add(raw,performance.now()-j0)}else show(dt);redraw=false;
+let nextT=0;
+document.addEventListener('visibilitychange',()=>PERF.mark(document.hidden?'свернули':'вернулись'));addEventListener('resize',()=>PERF.mark('размер экрана '+innerWidth+'x'+innerHeight));
+function frame(now){PERF.cb(now);if(cap60){if(now<nextT-3)return requestAnimationFrame(frame);nextT=Math.max(nextT+1000/60,now)}const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H);PERF.mark('чёткость '+PR.toFixed(1))}const j0=performance.now();if(mode){tick(dt);PERF.add(raw,performance.now()-j0);PERF.drawn()}else show(dt);redraw=false;
 if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS · '+R.domElement.width+'×'+R.domElement.height;
 if(fps>75)top_=120;const goal=cap60?60:top_;slow=mode&&fps<goal*.8?slow+1:0;good=fps>goal*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
 if(next!==PR){wantPR=next;slow=good=0}fr=ft=0}}
