@@ -19,7 +19,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 #report{position:absolute;inset:10px 40px;z-index:9;display:flex;flex-direction:column;gap:8px;background:#111e;padding:10px;border-radius:12px}#report[hidden]{display:none}#rtext{flex:1;background:#000;color:#ddd;font:11px monospace;user-select:text;-webkit-user-select:text}#report div{display:flex;gap:10px;justify-content:center}
 #count{position:fixed;left:0;right:0;top:24%;text-align:center;font:900 72px system-ui;text-shadow:0 3px 12px #000;pointer-events:none}
 #place{position:fixed;left:120px;top:calc(var(--top,0px) + 30px);font:700 15px system-ui;text-shadow:0 1px 3px #000}.garage #place,.garage #count{visibility:hidden}
-.box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;background:#111f;border:1px solid #fff3;border-radius:14px;padding:14px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:260px}.box[hidden]{display:none}.box p{margin:0;font-size:13px;color:#ffd27a;max-width:300px;text-align:center}
+.box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;background:#111f;border:1px solid #fff3;border-radius:14px;padding:14px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:260px}.box[hidden]{display:none}#netp{max-height:96%;overflow:auto;max-width:92%;gap:6px}#netp div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#netp div[hidden]{display:none}#nlobby{flex-direction:column;align-items:center}#nroom{font:900 44px system-ui;letter-spacing:6px}#nsrv{max-width:420px;text-align:center;opacity:.8}#lmsg{color:#ffd27a;max-width:420px}#netp button.on{background:#fff;color:#111}.box p{margin:0;font-size:13px;color:#ffd27a;max-width:300px;text-align:center}
 #ncode{width:120px;margin-right:8px;font:600 18px system-ui;text-align:center;border-radius:12px;border:1px solid #fff6;background:#000;color:#fff;padding:8px;user-select:text;-webkit-user-select:text}
 #rtab td{padding:2px 8px;font-size:14px;text-align:right}#rtab td:first-child{text-align:left}
 #start button.on{background:#fff;color:#111}
@@ -35,7 +35,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 #nwrap{position:relative}#nwrap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(33.3% - 1px),#000 calc(33.3% - 1px),#000 calc(33.3% + 1px),#0000 calc(33.3% + 1px),#0000 calc(66.6% - 1px),#000 calc(66.6% - 1px),#000 calc(66.6% + 1px),#0000 calc(66.6% + 1px))}
 </style></head><body class="garage">
 <div id="app">
-<canvas id="map" width="200" height="200"></canvas><div id="timer">0:00.0</div><div id="frost" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 35%,rgba(235,244,255,.55) 70%,#fff 100%)"></div><div id="dmg" style="position:absolute;right:16px;top:52px;font:600 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="count"></div><div id="place"></div><div id="netp" class="box" hidden><b>Игра с другом</b><button id="nhost">Создать комнату</button><div><input id="ncode" type="tel" inputmode="numeric" maxlength="4" placeholder="Код друга"><button id="njoin">Войти</button></div><p id="nstat"></p><button id="nclose">Закрыть</button></div><div id="res" class="box" hidden><b>Финиш</b><table id="rtab"></table><button id="rback">В гараж</button></div>
+<canvas id="map" width="200" height="200"></canvas><div id="timer">0:00.0</div><div id="frost" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 35%,rgba(235,244,255,.55) 70%,#fff 100%)"></div><div id="dmg" style="position:absolute;right:16px;top:52px;font:600 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="count"></div><div id="place"></div><div id="netp" class="box" hidden><b>Игра с другом</b><div id="njoinbox"><button id="nhost">Создать комнату</button><input id="ncode" type="tel" inputmode="numeric" maxlength="4" placeholder="Код друга"><button id="njoin">Войти</button></div><div id="nroom" hidden></div><p id="nstat"></p><p id="nsrv"></p><div id="nlobby" hidden><p id="nme"></p><p id="nfr"></p><div><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><div><button id="lbtn">Начать: кнопки</button><button id="ltilt">Начать: наклон</button></div><p id="lmsg"></p></div><div><button id="nleave" hidden>Отключиться</button><button id="nclose">Закрыть</button></div></div><div id="res" class="box" hidden><b>Финиш</b><table id="rtab"></table><button id="rback">В гараж</button></div>
 <div id="toast" style="position:absolute;top:58px;left:0;right:0;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transition:opacity .3s"></div><div id="fps"></div>
 <div id="top"><button id="cam">Камера</button><button id="time">Время</button><button id="full">На весь экран</button><button id="snd">Звук: да</button><button id="menu">Меню</button></div>
 <div id="dash"><b id="spd">0</b> км/ч<div id="nwrap"><div id="nbar"></div></div></div>
@@ -69,7 +69,7 @@ catch(e){console.error(e);text.textContent='Не получилось загру
 </script>
 <script>
 function startGame(){
-const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false});
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;const APP=document.getElementById('app');APP.prepend(R.domElement);const PRMAX=Math.min(devicePixelRatio,2),PRMIN=Math.min(devicePixelRatio,1.7);let PR=PRMAX,good=0,top_=60,wantPR=0;R.setPixelRatio(PR);
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(60,1,.5,3000);
@@ -471,7 +471,9 @@ if(V>2){c.sv+=(Math.random()-.5)*Math.min(1,V/8)*.16;if(Math.random()<dt*(18+V*2
 function frost(){const e=$('frost');e.style.transition='none';e.style.opacity=.95;void e.offsetWidth;e.style.transition='opacity 1.6s';e.style.opacity=0}
 function layTraps(lap){const r=rng(TR.seed*1009+lap*7919),used=[],busy=[...SC.flatMap(q=>[q.ia,q.ib]),60,150,240,320,480,495,512,530,545];
 avLay(r,lap,used);
-const spot=()=>{for(let n=0;n<400;n++){const i=55+(r()*500|0);if(busy.every(b=>Math.abs(b-i)>14)&&used.every(u=>Math.abs(u-i)>40)){used.push(i);return i}}used.push(300);return 300};
+// every trap gets its own stretch of road; if the lap is crowded, gaps shrink but never to zero
+const spot=()=>{let all=[];for(const[gap,edge]of[[40,14],[30,14],[24,11],[18,9],[13,7]]){all=[];for(let i=55;i<555;i++)if(busy.every(b=>Math.abs(b-i)>edge)&&used.every(u=>Math.abs(u-i)>gap))all.push(i);if(all.length)break}
+const i=all.length?all[r()*all.length|0]:55+(r()*500|0);used.push(i);return i};
 const put=(o,i,l,lift)=>{const a=roadAt(i,l);o.m.position.set(a.x,a.y+lift,a.z);o.m.rotation.set(a.pitch,a.yaw,0,'YXZ');Object.assign(o,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})};
 for(const L of TR.logs){const i=spot(),s=r()<.5?-1:1,a=roadAt(i,s*3.6);L.m.position.set(a.x,a.y,a.z);L.m.rotation.set(0,a.yaw+(s>0?Math.PI:0),0);{const w=roadAt(i-14,7.9);TR.signs[3].position.set(w.x,w.y,w.z);TR.signs[3].rotation.y=w.yaw}Object.assign(L,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})}
 for(let n=0;n<2;n++){const i=spot(),s=r()<.5?-1:1;for(let k=0;k<7;k++){const o=TR.props[n*7+k],bar=k<4,j=bar?i:i-9+(k-4)*3,l=s*(bar?1.3+k*1.75:6.6-(k-4)*2.2);put(o,j,l,bar?.55:0);o.v=null;o.hit=0;o.floor=o.m.position.y-(bar?.35:0)}}
@@ -515,7 +517,7 @@ try{await ensureCar(i,v=>msg.textContent='Загружаю машину… '+Mat
 catch(e){console.error(e);msg.textContent='';alert('Не получилось загрузить машину. Проверьте интернет.');return}}
 selectCar(i)}
 const $id=id=>document.getElementById(id);let car2=null;
-document.addEventListener('visibilitychange',()=>{const q=NET.peer;if(!document.hidden&&q&&!q.destroyed&&q.disconnected)q.reconnect()});
+
 async function ensureCar(i,progress){if(cars[i])return;car2=car2||loadCar('car911.bin',progress).then(d=>{cars[1]=buildCar(d,'Rose metallic',.35);lod(racing);selectCar(curCar)}).catch(e=>{car2=null;throw e});await car2}
 cars[0]=buildCar(window.CARDATA,'Majestic Black Pearl',.335);window.CARDATA=null;wheels.push(...cars[0].wheels);
 const lamps=[-.65,.65].map(a=>{const l=new THREE.SpotLight(0xfff1cc,0,90,.45,.5,1);l.position.set(a,.9,2.2);l.target.position.set(a,0,22);car.add(l,l.target);return l});
@@ -555,14 +557,15 @@ if(Math.hypot(g.x,g.y)<2){tilt*=.85;return}
 const a=Math.atan2(g.y,g.x),d=a-Math.PI*Math.round(a/Math.PI);
 const v=Math.abs(d)<.03?0:d-Math.sign(d)*.03;tilt+=(Math.max(-1,Math.min(1,-v/.45))-tilt)*.35}
 function begin(m){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();TR.seed=1+Math.random()*1e6|0;reset();car_.best=null;layTraps(0);mode=m;PERF.mark('старт');SFX.init();document.body.dataset.mode=m;document.body.classList.remove('garage');$('start').hidden=true;S.add(car);lod(1);lamps.forEach(l=>l.visible=true);first=true;acc_=0}
-$('m_btn').onclick=()=>go('btn');if(matchMedia('(pointer:fine)').matches){$('kbhint').hidden=false;kbd=true}
+var tiltT=0;$('m_btn').onclick=()=>go('btn');if(matchMedia('(pointer:fine)').matches){$('kbhint').hidden=false;kbd=true}
 function go(m){SFX.init();NET.conn?NET.ready(m):begin(m)}
 $('m_tilt').onclick=async()=>{const msg=$('msg');SFX.init();
 try{if(PM)await PM.request(['motion']);if(window.DeviceMotionEvent?.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw 0}
 catch(e){msg.textContent='Наклон здесь недоступен. Откройте игру по ссылке в Safari и нажмите ещё раз или выберите кнопки.';return}
 a0=null;lastMotion=0;addEventListener('devicemotion',onMotion);msg.textContent='Держите телефон ровно…';
-setTimeout(()=>{if(lastMotion)go('tilt');else msg.textContent='Датчик не отвечает. Откройте игру по ссылке в Safari или выберите кнопки.'},1200)};
-document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>pickCar(+b.dataset.car));
+clearTimeout(tiltT);tiltT=setTimeout(()=>{if(lastMotion)go('tilt');else msg.textContent='Датчик не отвечает. Откройте игру по ссылке в Safari или выберите кнопки.'},1200)};
+document.querySelectorAll('[data-car]').forEach(b=>b.onclick=async()=>{await pickCar(+b.dataset.car);if(NET.mine)NET.mine.car=curCar});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)NET.wake()});
 try{if(localStorage.getItem('car')==='1')pickCar(1)}catch(e){}
 $('rep').onclick=()=>{let t=PERF.text();if(!PERF.t)try{t=localStorage.getItem('perf')||t}catch(e){}$('rtext').value=t;$('rcopy').textContent='Скопировать';$('report').hidden=false};
 $('rclose').onclick=()=>$('report').hidden=true;
@@ -588,33 +591,73 @@ else{const pred=c.yy+c.vz*dt-.5*G*dt*dt;if(pred>gh+.035&&V>6){c.air=true;c.yy=pr
 c.sv+=(-130*c.susp-8.5*c.sv)*dt;c.susp+=c.sv*dt;c.susp=Math.max(-.14,Math.min(.14,c.susp))}
 let toastT=0;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2600)}
-const NET={peer:null,conn:null,host:false,racing:false,done:false,hold:false,time:0,startAt:0,rtt:100,mine:null,theirs:null,other:null,ghost:null,sendT:0,best:null,laps:[],friend:null,
+const BROKERS=window.MQTT_URLS||[['EMQX','wss://broker.emqx.io:8084/mqtt'],['HiveMQ','wss://broker.hivemq.com:8884/mqtt'],['Mosquitto','wss://test.mosquitto.org:8081'],['ConnectMQ','wss://broker.connectmq.com:8084/mqtt'],['Eclipse','wss://mqtt.eclipseprojects.io:443/mqtt'],['EMQX-CN','wss://broker-cn.emqx.io:8084/mqtt']];
+function mqtt(name,url,topic,onmsg,onready){const enc=new TextEncoder(),dec=new TextDecoder(),L={name,url,ready:false,dead:false,ping:0};let ws,buf=[],beat=0,retry=0,rx=0;
+const str=s=>{const b=enc.encode(s);return[b.length>>8,b.length&255,...b]},pack=(type,body)=>{const n=[];let l=body.length;do{let d=l%128;l=l/128|0;n.push(l?d|128:d)}while(l);return new Uint8Array([type,...n,...body])},
+raw=a=>{if(ws&&ws.readyState===1)ws.send(a)};
+L.pub=(t,m)=>{if(L.ready)raw(pack(0x30,[...str(t),...enc.encode(JSON.stringify(m))]))};
+const handle=(type,b)=>{if(type===0x90&&b[2]===128)return ws.close();if(type===0x20){if(b[1]===0)raw(pack(0x82,[0,1,...str(topic),0]));else ws.close()}else if(type===0x90){L.ready=true;onready(L)}
+else if((type&0xf0)===0x30){const n=b[0]<<8|b[1];let m;try{m=JSON.parse(dec.decode(new Uint8Array(b.slice(2+n))))}catch(e){return}if(m&&m.t)onmsg(L,m)}};
+const drop=()=>{if(ws){ws.onopen=ws.onmessage=ws.onclose=null;try{ws.close()}catch(e){}}L.ready=false;clearTimeout(retry)};
+const open=()=>{if(L.dead)return;buf=[];rx=performance.now();try{ws=new WebSocket(url,'mqtt')}catch(e){return}ws.binaryType='arraybuffer';
+ws.onopen=()=>raw(pack(0x10,[...str('MQTT'),4,2,0,40,...str('kk'+Math.random().toString(36).slice(2,12))]));
+ws.onmessage=e=>{rx=performance.now();for(const x of new Uint8Array(e.data))buf.push(x);for(;;){let l=0,mul=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];l+=(d&127)*mul;mul*=128}while(d&128&&i<5);if(buf.length<i+l)return;const type=buf[0],body=buf.slice(i,i+l);buf=buf.slice(i+l);handle(type,body)}};
+ws.onclose=()=>{L.ready=false;if(!L.dead)retry=setTimeout(open,1500)}};
+const ping=()=>raw(new Uint8Array([0xc0,0])),again=()=>{drop();open()};
+beat=setInterval(()=>{if(performance.now()-rx>(L.ready?25000:12000))again();else ping()},9000);open();
+L.wake=()=>{if(!L.ready||performance.now()-rx>11000)again();else ping()};L.busy=()=>!!ws&&ws.bufferedAmount>4000;
+L.close=()=>{L.dead=true;L.ready=false;clearInterval(beat);clearTimeout(retry);try{raw(new Uint8Array([0xe0,0]));ws.close()}catch(e){}};return L}
+const NET={conn:null,host:false,racing:false,done:false,hold:false,time:0,startAt:0,rtt:100,mine:null,theirs:null,other:null,ghost:null,sendT:0,best:null,laps:[],friend:null,
 say(t){$('nstat').textContent=t},
-send(m){try{if(this.conn&&this.conn.open)this.conn.send(m)}catch(e){}},
-async lib(){if(window.Peer)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})},
-close(){if(this.peer)this.peer.destroy();this.peer=this.conn=null;this.mine=this.theirs=null;this.stop();$('netb').textContent='Играть с другом'},
-async open(code){this.close();this.host=!code;this.say('Соединяюсь…');
-try{await this.lib()}catch(e){return this.say('Сеть здесь не работает. Откройте игру на сайте GitHub.')}
-const make=()=>{const room=code||String(1000+Math.random()*9000|0),opt=window.PEER_OPTS||{},peer=this.peer=code?new Peer(opt):new Peer('trassa-'+room,opt);
-peer.on('open',()=>{if(!code)return this.say('Код комнаты: '+room+'. Продиктуйте другу и ждите здесь.');this.say('Ищу комнату '+room+'…');this.wire(peer.connect('trassa-'+room,{reliable:true}))});
-peer.on('disconnected',()=>setTimeout(()=>{if(this.peer===peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},800));
-peer.on('connection',c=>{if(this.conn){c.on('open',()=>c.close());return}this.wire(c)});
-peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();return make()}this.say(e.type==='peer-unavailable'?'Комнаты с таким кодом нет.':'Не получилось соединиться ('+e.type+'). Попробуйте ещё раз.')})};make()},
-wire(c){this.conn=c;c.on('open',()=>{$('netp').hidden=true;$('netb').textContent='Друг в комнате ✓';$('msg').textContent='Друг подключился! Выберите машину и нажмите, как рулить.';this.send({t:'ping',at:performance.now()})});
-c.on('data',m=>this.got(m));const lost=()=>{if(this.conn!==c)return;const was=this.racing;this.close();$('msg').textContent='Друг отключился.';if(was)toast('Друг отключился')};c.on('close',lost);c.on('error',lost)},
-got(m){if(m.t==='ping')this.send({t:'pong',at:m.at});else if(m.t==='pong')this.rtt=Math.min(600,performance.now()-m.at);
-else if(m.t==='ready'){this.theirs=m;ensureCar(m.car);if(!this.mine)$('msg').textContent='Друг готов! Нажмите, как будете рулить.';this.tryStart()}
-else if(m.t==='go')this.start(m.seed,0);
-else if(m.t==='s'){this.other=m;this.other.at=performance.now()}
-else if(m.t==='fin'){this.friend=m;this.table();if(this.racing)toast('Друг финишировал')}
+quiet(){return!!this.conn&&performance.now()-this.seen>4000},
+wake(){this.links.forEach(l=>l.wake());if(this.conn){this.seen=this.tick=performance.now();setTimeout(()=>this.hb&&this.hb(),400)}},
+links:[],link:null,room:null,me:'',friendId:null,round:0,seen:0,tick:0,timers:[],lastGo:null,
+send(m){if(this.link&&this.conn)this.link.pub(this.out,{...m,id:this.me})},
+close(){clearTimeout(tiltT);if(this.conn)this.send({t:'bye'});this.timers.forEach(clearInterval);this.timers=[];this.links.forEach(l=>l.close());this.links=[];this.link=this.conn=this.room=this.friendId=null;this.mine=this.theirs=this.lastGo=null;this.round=0;this.stop();$('netb').textContent='Играть с другом';this.view()},
+view(){const on=!!this.conn,room=this.room;$('njoinbox').hidden=!!room;$('nroom').hidden=!(room&&!on&&this.host);$('nroom').textContent=room||'';$('nlobby').hidden=!on;$('nleave').hidden=!room;
+$('nsrv').textContent=room&&!on?this.links.map(l=>l.name+' '+(l.ready?'✓'+(l.ping?' '+Math.round(l.ping)+'мс':''):'…')).join(' · '):'';
+if(on){$('nstat').textContent=this.quiet()?'Друг отвлёкся или пропала связь. Ждём…':'Друг подключён ✓ через '+this.link.name+', задержка '+Math.round(this.rtt)+' мс';$('nme').textContent=this.mine?'Вы: готовы ✓':'Вы: выберите машину и нажмите «Начать»';$('nfr').textContent=this.theirs?'Друг: готов ✓':'Друг: выбирает…'}},
+open(code){this.close();this.host=!code;const room=this.room=code||String(1000+Math.random()*9000|0),base='karaartem-race/v1/'+room,hi=base+'/h',gu=base+'/g';this.me=Math.random().toString(36).slice(2,9);this.out=this.host?gu:hi;
+this.say(this.host?'Продиктуйте код другу и ждите здесь':'Ищу комнату '+room+'…');let best=0,picked=null,age=0,tries=0;
+const ready=l=>{l.pub(this.host?hi:gu,{t:'echo',at:performance.now(),id:this.me});this.view()};
+this.links=BROKERS.map(([n,u])=>mqtt(n,u,this.host?hi:gu,(l,m)=>{
+if(m.t==='echo'){if(m.id===this.me){l.ping=performance.now()-m.at;this.view()}return}
+if(this.conn){if(m.id!==this.friendId){if(!this.host||!this.quiet())return;
+if(m.t==='hello')l.pub(gu,{t:'welcome',to:m.id,at:m.at,id:this.me});else if(m.t==='pick'){this.friendId=m.id;this.round=0;this.lastGo=this.theirs=this.other=this.friend=null;this.seen=performance.now();l.pub(gu,{t:'ok',to:m.id,id:this.me})}return}this.seen=performance.now();if(m.t==='pick'){if(this.host)l.pub(gu,{t:'ok',to:m.id,id:this.me});return}return this.got(m)}
+if(this.host){if(m.t==='hello')l.pub(gu,{t:'welcome',to:m.id,at:m.at,id:this.me});
+else if(m.t==='pick'){l.pub(gu,{t:'ok',to:m.id,id:this.me});this.pair(l,m.id,m.rtt)}}
+else{if(m.to!==this.me)return;
+if(m.t==='welcome'){l.rtt=Math.min(l.rtt||1e9,performance.now()-m.at);if(!best)best=setTimeout(()=>{if(this.room===room&&!this.conn)picked=this.links.filter(x=>x.rtt).sort((a,b)=>a.rtt-b.rtt)[0]},1800)}
+else if(m.t==='ok')this.pair(l,m.id,l.rtt)}},ready));
+this.timers.push(setInterval(()=>{if(this.conn)return;age++;
+if(!this.host){if(picked&&++tries>5){picked=null;best=0;tries=0;this.links.forEach(x=>x.rtt=0)}
+if(picked)picked.pub(hi,{t:'pick',id:this.me,rtt:picked.rtt});else for(const l of this.links)l.pub(hi,{t:'hello',id:this.me,at:performance.now()})}
+if(age===17){if(!this.links.some(l=>l.ready))this.say('Ни один сервер не открылся. Попробуйте другую сеть или VPN.');else if(!this.host)this.say('Комната не отвечает. Проверьте код; у друга игра должна быть открыта.')}},700));this.view()},
+pair(l,id,rtt){if(this.conn)return;this.link=l;this.friendId=id;this.conn=true;this.rtt=Math.min(600,rtt||200);this.round=0;this.seen=this.tick=performance.now();
+for(const x of this.links)if(x!==l)x.close();this.links=[l];$('netb').textContent='Друг в комнате ✓';$('msg').textContent='';$('netp').hidden=!!mode;
+const hb=this.hb=()=>{const now=performance.now();if(now-this.tick>3500)this.seen=now;this.tick=now;if(now-this.seen>150000)return this.lost();
+if(this.quiet())this.theirs=null;
+this.send({t:'hb',at:now,round:this.round,ready:this.mine?this.mine.car:null,go:this.lastGo,fin:this.done&&this.best?{...this.best,round:this.round}:null});this.view()};
+this.timers.forEach(clearInterval);this.timers=[setInterval(hb,800)];hb()},
+lost(){const was=this.racing;this.close();$('msg').textContent='Друг отключился.';if(was)toast('Друг отключился');this.say('Друг отключился. Создайте комнату заново.');if(!mode)$('netp').hidden=false},
+got(m){if(m.t==='hb'){this.send({t:'pong',at:m.at});
+if(m.go)this.onGo(m.go);
+this.theirs=m.ready!==null&&m.round===this.round?{car:m.ready}:null;if(this.theirs)ensureCar(this.theirs.car);
+if(m.fin&&m.fin.round===this.round&&(this.racing||this.done)&&!this.friend){this.friend=m.fin;this.table();if(this.racing)toast('Друг финишировал')}
+this.view();this.tryStart()}
+else if(m.t==='pong'){const r=Math.min(600,performance.now()-m.at);this.rtt=this.rtt*.7+r*.3}
+else if(m.t==='go')this.onGo(m.go)
+else if(m.t==='s'){if(!this.racing&&!this.done)return;this.other=m;this.other.at=performance.now()}
+else if(m.t==='bye')this.lost();
 else if(m.t==='left'){this.theirs=null;this.other=null;if(this.ghost)this.ghost.visible=false;toast('Друг вышел из гонки');$('msg').textContent='Друг вышел из гонки.'}},
-ready(m){this.mine={car:curCar,mode:m};this.send({t:'ready',car:curCar});$('msg').textContent=this.theirs?'Стартуем…':'Вы готовы. Ждём друга…';this.tryStart()},
-tryStart(){if(!this.host||!this.mine||!this.theirs)return;const seed=1+Math.random()*1e6|0;this.send({t:'go',seed});this.start(seed,this.rtt/2)},
-async start(seed,delay){if(!this.mine||!this.theirs)return;const mine=this.mine,theirs=this.theirs;this.mine=this.theirs=null;await ensureCar(theirs.car);
-$('res').hidden=true;$('msg').textContent='';reset();car_.best=null;begin(mine.mode);TR.seed=seed;layTraps(0);
+onGo(g){if(this.host||g.round!==this.round||!this.mine)return;this.theirs={car:g.car};this.round++;this.start(g.seed,0)},
+ready(m){this.mine={car:curCar,mode:m};$('msg').textContent=this.theirs?'Стартуем…':'Вы готовы. Ждём друга…';this.view();this.tryStart()},
+tryStart(){if(!this.host||!this.mine||!this.theirs)return;const seed=1+Math.random()*1e6|0;this.lastGo={seed,round:this.round,car:this.mine.car};this.send({t:'go',go:this.lastGo});this.round++;this.start(seed,this.rtt/2)},
+async start(seed,delay){if(!this.mine||!this.theirs)return;clearTimeout(tiltT);const mine=this.mine,theirs=this.theirs;this.mine=this.theirs=null;try{await ensureCar(theirs.car)}catch(e){}if(!this.conn)return;if(!cars[theirs.car])theirs.car=0;
+$('res').hidden=true;$('netp').hidden=true;$('msg').textContent='';reset();car_.best=null;begin(mine.mode);TR.seed=seed;layTraps(0);
 const side=this.host?-3:3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
 this.makeGhost(theirs.car);this.other={x:car_.x-2*fz*side,z:car_.z+2*fx*side,y:car_.y,h:car_.h,vx:0,vz:0,p:car_.i,at:performance.now()};this.ghost.position.set(this.other.x,this.other.y,this.other.z);this.ghost.rotation.y=car_.h;
-this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+3200+delay},
+this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+5500+delay},
 makeGhost(i){if(this.ghost)S.remove(this.ghost);const k=cars[i],g=this.ghost=new THREE.Group();for(const part of[k.body,...k.wheels]){const c=part.clone();c.visible=true;g.add(c)}
 // the friend's paint gets its own shape, so my dents do not show on their car
 g.traverse(o=>{if(o.isMesh&&o.material.isMeshPhysicalMaterial){const src=o.geometry,g2=src.clone();if(src.userData.p0){g2.attributes.position.array.set(src.userData.p0);g2.attributes.normal.array.set(src.userData.n0)}g2.userData={};o.geometry=g2}})
@@ -622,9 +665,9 @@ const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.g
 const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));s.position.y=2.1;s.scale.set(1.6,.6,1);g.add(s);S.add(g)},
 prog(){const c=car_;return c.lap*600+(!c.half&&c.i>500?c.i-600:c.i)},
 frame(dt,h,X,Y,Z){const now=performance.now(),el=$('count');
-if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.beep()}}
+if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'Приготовьтесь':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.beep()}}
 if(!this.conn||!this.ghost)return;
-this.sendT+=dt;if(this.sendT>.066){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog()})}
+this.sendT+=dt;if(this.sendT>.066&&!this.link.busy()){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog()})}
 const o=this.other,g=this.ghost;if(!o)return;const quiet=now-o.at>5000&&this.racing&&!this.friend;if(quiet&&g.visible)toast('Связь с другом пропала');g.visible=!quiet;
 const age=Math.min(.35,(now-o.at+this.rtt/2)/1000),tx=o.x+o.vx*age,tz=o.z+o.vz*age,a=1-Math.exp(-dt*12);
 if(Math.hypot(tx-g.position.x,tz-g.position.z)>18)g.position.set(tx,o.y,tz);else{g.position.x+=(tx-g.position.x)*a+o.vx*dt*(1-a);g.position.z+=(tz-g.position.z)*a+o.vz*dt*(1-a);g.position.y+=(o.y+.06-g.position.y)*a}
@@ -637,18 +680,20 @@ if(!px&&!pz)return;c.x+=px;c.z+=pz;const L=Math.hypot(px,pz),nx=px/L,nz=pz/L;let
 if(rv<0){wx-=.6*rv*nx;wz-=.6*rv*nz;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(rv<-3)c.hit=Math.max(c.hit,-rv)}},
 lapDone(){const c=car_,sum=this.laps.reduce((a,b)=>a+b,0),t=this.time-sum;this.laps.push(t);
 if(this.laps.length<3)return toast('Круг '+(this.laps.length+1)+' из 3');
-this.racing=false;this.done=true;this.best={time:this.time,best:Math.min(...this.laps)};this.send({t:'fin',...this.best});this.table();$('res').hidden=false},
+this.racing=false;this.done=true;this.best={time:this.time,best:Math.min(...this.laps)};this.table();$('res').hidden=false},
 table(){const f=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'),me=this.best,fr=this.friend;if(!me)return;
 const rows=[['Вы',me],['Друг',fr]].sort((a,b)=>(a[1]?a[1].time:1e9)-(b[1]?b[1].time:1e9));
 $('rtab').innerHTML='<tr><td></td><td>Время</td><td>Лучший круг</td></tr>'+rows.map(([n,r],i)=>`<tr><td>${i+1}. ${n}</td><td>${r?f(r.time):'ещё едет'}</td><td>${r?f(r.best):'—'}</td></tr>`).join('')},
 stop(){this.racing=this.done=this.hold=false;this.other=null;if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
 leaveRace(){if(this.racing)this.send({t:'left'});this.stop()},
 hud(){if(!this.ghost||!this.other)return;const n=this.friend?2:this.prog()>=this.other.p+Math.hypot(this.other.vx,this.other.vz)*(this.rtt/2+33)/2700?1:2;$('place').textContent=this.done?'':n+' место · круг '+Math.min(3,this.laps.length+1)+' из 3'}};
-$('netb').onclick=()=>{$('netp').hidden=false;NET.say(NET.conn?'Друг подключён. «Закрыть» и выбирайте управление.':'Один создаёт комнату, второй вводит код.')};
+$('netb').onclick=()=>{$('netp').hidden=false;if(!NET.room)NET.say('Один создаёт комнату, второй вводит код.');NET.view()};
+$('lbtn').onclick=()=>$('m_btn').onclick();$('ltilt').onclick=()=>$('m_tilt').onclick();$('nleave').onclick=()=>{NET.close();NET.say('Один создаёт комнату, второй вводит код.')};
+new MutationObserver(()=>{$('lmsg').textContent=$('msg').textContent}).observe($('msg'),{childList:true,characterData:true,subtree:true});
 $('nclose').onclick=()=>{$('netp').hidden=true;if(!NET.conn)NET.close()};
 $('nhost').onclick=()=>NET.open();
 $('njoin').onclick=()=>{const v=$('ncode').value.trim();$('ncode').blur();v.length===4?NET.open(v):NET.say('Введите 4 цифры кода.')};
-$('rback').onclick=()=>{$('res').hidden=true;mode=null;a0=null;NET.stop();$('start').hidden=false;garage();if(NET.conn)$('msg').textContent='Ещё раз? Нажмите, как будете рулить.'};
+$('rback').onclick=()=>{$('res').hidden=true;mode=null;a0=null;NET.stop();$('start').hidden=false;garage();if(NET.conn){NET.mine=null;$('netp').hidden=false;$('msg').textContent='Ещё раз? Нажмите «Начать».';NET.view()}};
 function progress(){const c=car_;
 for(const k of pickups)if(c.clock>=k.off&&c.n<=2.95&&Math.hypot(c.x-k.x,c.z-k.z)<2.6&&!c.air){c.n=Math.min(3,c.n+1);k.off=c.clock+20;SFX.beep()}
 for(const b of breakables){if(b.hit){if(c.clock-b.hit>18&&Math.hypot(c.x-b.p0.x,c.z-b.p0.z)>40)restore(b);continue}
@@ -884,7 +929,7 @@ if(this.fence){const gl=R.getContext();if(gl.getSyncParameter(this.fence,gl.SYNC
 else if(performance.now()-this.f0>500){gl.deleteSync(this.fence);this.fence=null}}},
 drawn(){const gl=R.getContext();if(!mode||this.fence||!gl.fenceSync)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();this.f0=performance.now()},
 // the same small sum every time: if it gets slower, the phone has lowered its processor speed
-bench(){const a=performance.now();let x=0;for(let i=1;i<1200000;i++)x=(x+Math.imul(i,2654435761))|0;this.f1=x;return performance.now()-a},
+bench(){const a=performance.now();let x=0;for(let i=1;i<2400000;i++)x=(x+Math.imul(i,2654435761))|0;this.f1=x;return performance.now()-a},
 fresh(){return{n:0,ms:0,calc:0,draw:0,max:0,tri:0,slow:0,r:[0,0,0,0,0,0],k:[0,0,0,0,0],lag:0,lagN:0,lagMax:0,gpu:0,gpuN:0,gpuMax:0,v:0,calls:0}},
 add(raw,js){if(this.skip){this.skip=false;return}if(!mode||raw<=0||raw>1)return;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%600)/60);
 const put=o=>{o.n++;o.ms+=ms;o.calc+=calc;o.draw+=this.draw;o.max=Math.max(o.max,ms);o.tri+=R.info.render.triangles;if(ms>25)o.slow++};
@@ -893,11 +938,11 @@ if(!this.w)this.w=this.fresh();put(this.w);this.w.k[ms<=18?0:ms<=22?1:ms<=26?2:m
 if(this.w.ms>=10000){const cpu=this.bench();this.skip=true;this.time.push({at:Math.round(this.t),...this.w,px:R.domElement.width,car:curCar,mood:mi,cpu,lap:c.lap+1,snow:uSnow.value,dmg:c.dmg||0,pr:PR});if(this.time.length>60)this.time.shift();this.w=null;this.save()}
 if(ms>40&&this.bad.length<25)this.bad.push(`${this.t.toFixed(0)}с участок ${k+1}: кадр ${ms.toFixed(0)}мс, расчёты ${calc.toFixed(0)}, отрисовка ${this.draw.toFixed(0)}${c.air?', в прыжке':''}${c.dd?', дрифт':''}`)},
 text(){const f=o=>`${Math.round(1000*o.n/o.ms)} FPS, худший ${o.max.toFixed(0)}мс, долгих ${(100*o.slow/o.n).toFixed(1)}%, расчёты ${(o.calc/o.n).toFixed(1)}мс, отрисовка ${(o.draw/o.n).toFixed(1)}мс, треуг. ${Math.round(o.tri/o.n/1000)}k`;
-const g=o=>o.r?`\n   экран звал <9.5/10.5/12/14/18/больше мс: ${o.r.join('/')}; кадры ≤18/22/26/34/больше: ${o.k.join('/')}; задержка ${(o.lag/(o.lagN||1)).toFixed(1)} (макс ${o.lagMax.toFixed(0)})мс; видеочип ${o.gpuN?(o.gpu/o.gpuN).toFixed(1)+' (макс '+o.gpuMax.toFixed(0)+')':'нет'}мс; тест процессора ${o.cpu?o.cpu.toFixed(1):'-'}мс; круг ${o.lap||'-'}, снег ${o.snow!==undefined?o.snow.toFixed(2):'-'}, урон ${o.dmg!==undefined?Math.round(o.dmg):'-'}%, скорость ${Math.round(o.v/(o.n||1))}, вызовов ${Math.round(o.calls/(o.n||1))}, чёткость ${o.pr||'-'}`:'';
+const g=o=>o.r?`\n   экран звал <9.5/10.5/12/14/18/больше мс: ${o.r.join('/')}; кадры ≤18/22/26/34/больше: ${o.k.join('/')}; задержка ${(o.lag/(o.lagN||1)).toFixed(1)} (макс ${o.lagMax.toFixed(0)})мс; видеочип ${o.gpuN?(o.gpu/o.gpuN).toFixed(1)+' (макс '+o.gpuMax.toFixed(0)+')':'нет'}мс; тест процессора ${o.cpu!==undefined?o.cpu.toFixed(1):'-'}мс; круг ${o.lap||'-'}, снег ${o.snow!==undefined?o.snow.toFixed(2):'-'}, урон ${o.dmg!==undefined?Math.round(o.dmg):'-'}%, скорость ${Math.round(o.v/(o.n||1))}, вызовов ${Math.round(o.calls/(o.n||1))}, чёткость ${o.pr||'-'}`:'';
 return['ОТЧЁТ О КАДРАХ v2'+(cap60?', режим ровные 60':''),navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
 '',  'ПО УЧАСТКАМ КРУГА (1-10):',...this.sec.map((o,i)=>o?`${i+1}: ${f(o)}`:null).filter(Boolean),
 '','ПО ВРЕМЕНИ (каждые 10с):',...this.time.map(o=>`${o.at}с: ${f(o)}, ширина ${o.px}, машина ${o.car}, время суток ${o.mood}${g(o)}`),
-this.w?`сейчас: ${f(this.w)}`:'','','СОБЫТИЯ:',...this.ev,'','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
+this.w&&this.w.n?`сейчас: ${f(this.w)}`:'','','СОБЫТИЯ:',...this.ev,'','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
 save(){try{localStorage.setItem('perf',this.text())}catch(e){}}};
 let cap60=true;try{cap60=localStorage.getItem('cap')!=='0'}catch(e){}
 const capText=()=>$('cap').textContent=cap60?'Кадры: ровные 60':'Кадры: до 120';capText();
