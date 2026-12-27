@@ -33,14 +33,15 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 #fps{position:absolute;left:var(--sl,8px);top:104px;font:12px system-ui;opacity:.8;text-shadow:0 1px 2px #000}
 #top{right:max(12px,var(--sr,0px))!important}
 #nwrap{position:relative}#nwrap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0000 calc(33.3% - 1px),#000 calc(33.3% - 1px),#000 calc(33.3% + 1px),#0000 calc(33.3% + 1px),#0000 calc(66.6% - 1px),#000 calc(66.6% - 1px),#000 calc(66.6% + 1px),#0000 calc(66.6% + 1px))}
+#top{z-index:11;pointer-events:none}#top button{pointer-events:auto}#mic{line-height:0;border:2px solid #fff6}#mic[hidden]{display:none}#mic.on{background:#e5383b;border-color:#fff}#mic.hear{border-color:#5dff8a}.garage #top #mic{visibility:visible}
 </style></head><body class="garage">
 <div id="app">
 <canvas id="map" width="200" height="200"></canvas><div id="timer">0:00.0</div><div id="frost" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 35%,rgba(235,244,255,.55) 70%,#fff 100%)"></div><div id="dmg" style="position:absolute;right:16px;top:52px;font:600 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="count"></div><div id="place"></div><div id="netp" class="box" hidden><b>Игра с другом</b><div id="njoinbox"><button id="nhost">Создать комнату</button><input id="ncode" type="tel" inputmode="numeric" maxlength="4" placeholder="Код друга"><button id="njoin">Войти</button></div><div id="nroom" hidden></div><p id="nstat"></p><p id="nsrv"></p><div id="nlobby" hidden><p id="nme"></p><p id="nfr"></p><div><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><div><button id="lbtn">Начать: кнопки</button><button id="ltilt">Начать: наклон</button></div><p id="lmsg"></p></div><div><button id="nleave" hidden>Отключиться</button><button id="nclose">Закрыть</button></div></div><div id="res" class="box" hidden><b>Финиш</b><table id="rtab"></table><button id="rback">В гараж</button></div>
 <div id="toast" style="position:absolute;top:58px;left:0;right:0;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transition:opacity .3s"></div><div id="fps"></div>
-<div id="top"><button id="cam">Камера</button><button id="time">Время</button><button id="full">На весь экран</button><button id="snd">Звук: да</button><button id="menu">Меню</button></div>
+<div id="top"><button id="cam">Камера</button><button id="time">Время</button><button id="full">На весь экран</button><button id="snd">Звук: да</button><button id="menu">Меню</button><button id="mic" aria-label="Микрофон" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button></div>
 <div id="dash"><b id="spd">0</b> км/ч<div id="nwrap"><div id="nbar"></div></div></div>
 <div id="steer"><button class="pad" id="k_l" aria-label="Влево">◀</button><button class="pad" id="k_r" aria-label="Вправо">▶</button></div>
-<div id="peds"><button class="pad" id="k_drift">Ручник</button><button class="pad" id="k_nos">Нитро</button><button class="pad" id="k_brk">Тормоз</button><button class="pad" id="k_gas">Газ</button></div>
+<div id="peds"><button class="pad" id="k_drift" aria-label="Ручник"><svg viewBox="0 0 48 36" width="46" height="35" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto;pointer-events:none"><path d="M5 32h30" stroke-width="3"/><path d="M9 32q2-9 10-9t10 9" stroke-width="2.5"/><path d="M19 27L30 14" stroke-width="4"/><path d="M29 15L39 5" stroke-width="8"/><path d="M42 3l2-2" stroke-width="3"/></svg></button><button class="pad" id="k_nos">Нитро</button><button class="pad" id="k_brk">Тормоз</button><button class="pad" id="k_gas">Газ</button></div>
 <div id="tip" hidden role="status">Этот браузер не даёт игре развернуться на весь экран.</div>
 <div id="report" hidden><textarea id="rtext" readonly></textarea><div><button id="rcopy">Скопировать</button><button id="rclose">Закрыть</button></div></div>
 <div id="start"><div style="display:block"><h1>Горная трасса</h1><p>Крутите машину пальцем, двумя пальцами приближайте</p></div>
@@ -665,14 +666,40 @@ const ping=()=>raw(new Uint8Array([0xc0,0])),again=()=>{drop();open()};
 beat=setInterval(()=>{if(performance.now()-rx>(L.ready?25000:12000))again();else ping()},9000);open();
 L.wake=()=>{if(!L.ready||performance.now()-rx>11000)again();else ping()};L.busy=()=>!!ws&&ws.bufferedAmount>4000;
 L.close=()=>{L.dead=true;L.ready=false;clearInterval(beat);clearTimeout(retry);try{raw(new Uint8Array([0xe0,0]));ws.close()}catch(e){}};return L}
+const VOICE={on:false,wait:false,next:0,hearT:0,gen:0,
+steps:[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767],
+code(st,c){const s=this.steps[st.i];let d=s>>3;if(c&4)d+=s;if(c&2)d+=s>>1;if(c&1)d+=s>>2;st.p=Math.max(-32768,Math.min(32767,st.p+(c&8?-d:d)));st.i=Math.max(0,Math.min(88,st.i+[-1,-1,-1,-1,2,4,6,8][c&7]))},
+pack(pcm,st){const head={p:st.p,i:st.i};let out='',byte=0;for(let n=0;n<pcm.length;n++){let d=Math.round(pcm[n]*32767)-st.p,c=0,s=this.steps[st.i];if(d<0){c=8;d=-d}if(d>=s){c|=4;d-=s}if(d>=s>>1){c|=2;d-=s>>1}if(d>=s>>2)c|=1;this.code(st,c);if(n&1)out+=String.fromCharCode(byte|c<<4);else byte=c}head.d=btoa(out);return head},
+unpack(m){const b=atob(m.d),n=b.length*2,f=new Float32Array(n),st={p:Math.max(-32768,Math.min(32767,+m.p||0)),i:Math.max(0,Math.min(88,m.i|0))};for(let k=0;k<n;k++){this.code(st,k&1?b.charCodeAt(k>>1)>>4:b.charCodeAt(k>>1)&15);f[k]=st.p/32768}return f},
+button(){$('mic').classList.toggle('on',this.on);$('mic').setAttribute('aria-pressed',this.on)},
+session(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}},
+async toggle(){if(this.wait)return;if(this.on)return this.off();if(!NET.conn)return;this.wait=true;const gen=++this.gen;
+try{this.session('play-and-record');SFX.init();const ac=SFX.ac;const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+if(gen!==this.gen||!NET.conn){stream.getTracks().forEach(t=>t.stop());this.session('playback');return}
+this.stream=stream;ac.resume().catch(()=>{});const src=this.src=ac.createMediaStreamSource(stream),node=this.node=ac.createScriptProcessor(2048,1,1),mute=this.mute=ac.createGain();mute.gain.value=0;
+const buf=new Float32Array(2400),st={p:0,i:0};let len=0,sum=0,cnt=0,phase=0,loud=0;
+node.onaudioprocess=e=>{const a=e.inputBuffer.getChannelData(0),step=8000/e.inputBuffer.sampleRate;for(let k=0;k<a.length;k++){sum+=a[k];cnt++;phase+=step;if(phase>=1){phase-=1;const v=Math.max(-1,Math.min(1,sum/cnt));sum=cnt=0;buf[len++]=v;loud+=v*v;
+if(len===2400){const quiet=Math.sqrt(loud/len)<.006;len=0;loud=0;if(!quiet&&NET.link&&!NET.link.busy())NET.send({t:'v',...this.pack(buf,st)})}}}};
+src.connect(node);node.connect(mute).connect(ac.destination);
+stream.getAudioTracks()[0].onended=()=>this.off();this.on=true;this.button();toast('Микрофон включён')}
+catch(e){this.off();toast(e&&e.name==='NotAllowedError'?'Нет доступа к микрофону. Разрешите его в настройках браузера.':'Микрофон не включился в этом браузере')}
+finally{this.wait=false}},
+off(){this.gen++;const was=this.on;this.on=false;if(this.node){this.node.onaudioprocess=null;this.node.disconnect();this.src.disconnect();this.mute.disconnect()}if(this.stream)this.stream.getTracks().forEach(t=>{t.onended=null;t.stop()});this.node=this.src=this.mute=this.stream=null;this.session('playback');if(SFX.ac&&!document.hidden&&SFX.ac.state!=='running')SFX.ac.resume().catch(()=>{});this.button();if(was)toast('Микрофон выключен')},
+play(m){const ac=SFX.ac;if(!ac||ac.state!=='running'||typeof m.d!=='string'||!m.d||m.d.length>8000)return;let f;try{f=this.unpack(m)}catch(e){return}const b=ac.createBuffer(1,f.length,8000);b.getChannelData(0).set(f);
+const t=ac.currentTime;if(this.next>t+1.5)return;if(this.next<t+.03)this.next=t+.2;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(this.next);this.next+=b.duration;
+$('mic').classList.add('hear');clearTimeout(this.hearT);this.hearT=setTimeout(()=>$('mic').classList.remove('hear'),(this.next-t)*1000)},
+// the game gets quieter while the friend talks, so the voice is heard and the mic picks up less
+duck(){const ac=SFX.ac;return ac&&ac.currentTime<this.next?.3:this.on?.55:1}};
+$('mic').addEventListener('pointerup',()=>VOICE.toggle());
+$('mic').addEventListener('click',e=>{if(e.detail===0)VOICE.toggle()});
 const NET={conn:null,host:false,racing:false,done:false,hold:false,time:0,startAt:0,rtt:100,mine:null,theirs:null,other:null,ghost:null,sendT:0,best:null,laps:[],friend:null,
 say(t){$('nstat').textContent=t},
 quiet(){return!!this.conn&&performance.now()-this.seen>4000},
 wake(){this.links.forEach(l=>l.wake());if(this.conn){this.seen=this.tick=performance.now();setTimeout(()=>this.hb&&this.hb(),400)}},
 links:[],link:null,room:null,me:'',friendId:null,round:0,seen:0,tick:0,timers:[],lastGo:null,
 send(m){if(this.link&&this.conn)this.link.pub(this.out,{...m,id:this.me})},
-close(){clearTimeout(tiltT);if(this.conn)this.send({t:'bye'});this.timers.forEach(clearInterval);this.timers=[];this.links.forEach(l=>l.close());this.links=[];this.link=this.conn=this.room=this.friendId=null;this.mine=this.theirs=this.lastGo=null;this.round=0;this.stop();$('netb').textContent='Играть с другом';this.view()},
-view(){const on=!!this.conn,room=this.room;$('njoinbox').hidden=!!room;$('nroom').hidden=!(room&&!on&&this.host);$('nroom').textContent=room||'';$('nlobby').hidden=!on;$('nleave').hidden=!room;
+close(){clearTimeout(tiltT);VOICE.off();if(this.conn)this.send({t:'bye'});this.timers.forEach(clearInterval);this.timers=[];this.links.forEach(l=>l.close());this.links=[];this.link=this.conn=this.room=this.friendId=null;this.mine=this.theirs=this.lastGo=null;this.round=0;this.stop();$('netb').textContent='Играть с другом';this.view()},
+view(){const on=!!this.conn,room=this.room;$('mic').hidden=!on;$('njoinbox').hidden=!!room;$('nroom').hidden=!(room&&!on&&this.host);$('nroom').textContent=room||'';$('nlobby').hidden=!on;$('nleave').hidden=!room;
 $('nsrv').textContent=room&&!on?this.links.map(l=>l.name+' '+(l.ready?'✓'+(l.ping?' '+Math.round(l.ping)+'мс':''):'…')).join(' · '):'';
 if(on){$('nstat').textContent=this.quiet()?'Друг отвлёкся или пропала связь. Ждём…':'Друг подключён ✓ через '+this.link.name+', задержка '+Math.round(this.rtt)+' мс';$('nme').textContent=this.mine?'Вы: готовы ✓':'Вы: выберите машину и нажмите «Начать»';$('nfr').textContent=this.theirs?'Друг: готов ✓':'Друг: выбирает…'}},
 open(code){this.close();this.host=!code;const room=this.room=code||String(1000+Math.random()*9000|0),base='karaartem-race/v1/'+room,hi=base+'/h',gu=base+'/g';this.me=Math.random().toString(36).slice(2,9);this.out=this.host?gu:hi;
@@ -707,7 +734,7 @@ this.view();this.tryStart()}
 else if(m.t==='pong'){const r=Math.min(600,performance.now()-m.at);this.rtt=this.rtt*.7+r*.3}
 else if(m.t==='go')this.onGo(m.go)
 else if(m.t==='s'){if(!this.racing&&!this.done)return;this.other=m;this.other.at=performance.now()}
-else if(m.t==='bye')this.lost();
+else if(m.t==='bye')this.lost();else if(m.t==='v')VOICE.play(m);
 else if(m.t==='drop')this.queue(m.d);else if(m.t==='ram'){if(this.racing||this.done){car_.bump=car_.clock;this.harm(m.a>3?4:2,0,-2.2)}}
 else if(m.t==='left'){this.theirs=null;this.other=null;if(this.ghost)this.ghost.visible=false;toast('Друг вышел из гонки');$('msg').textContent='Друг вышел из гонки.'}},
 onGo(g){if(this.host||g.round!==this.round||!this.mine)return;this.theirs={car:g.car};this.round++;this.start(g.seed,0)},
@@ -765,8 +792,8 @@ $('netb').onclick=()=>{$('netp').hidden=false;if(!NET.room)NET.say('Один с�
 $('lbtn').onclick=()=>$('m_btn').onclick();$('ltilt').onclick=()=>$('m_tilt').onclick();$('nleave').onclick=()=>{NET.close();NET.say('Один создаёт комнату, второй вводит код.')};
 new MutationObserver(()=>{$('lmsg').textContent=$('msg').textContent}).observe($('msg'),{childList:true,characterData:true,subtree:true});
 $('nclose').onclick=()=>{$('netp').hidden=true;if(!NET.conn)NET.close()};
-$('nhost').onclick=()=>NET.open();
-$('njoin').onclick=()=>{const v=$('ncode').value.trim();$('ncode').blur();v.length===4?NET.open(v):NET.say('Введите 4 цифры кода.')};
+$('nhost').onclick=()=>{SFX.init();NET.open()};
+$('njoin').onclick=()=>{SFX.init();const v=$('ncode').value.trim();$('ncode').blur();v.length===4?NET.open(v):NET.say('Введите 4 цифры кода.')};
 $('rback').onclick=()=>{$('res').hidden=true;mode=null;a0=null;NET.stop();$('start').hidden=false;garage();if(NET.conn){NET.mine=null;$('netp').hidden=false;$('msg').textContent='Ещё раз? Нажмите «Начать».';NET.view()}};
 function progress(){const c=car_;
 for(const k of pickups)if(c.clock>=k.off&&c.n<=2.95&&Math.hypot(c.x-k.x,c.z-k.z)<2.6&&!c.air){c.n=Math.min(3,c.n+1);k.off=c.clock+20;SFX.beep()}
@@ -919,7 +946,7 @@ uSnow.value=mode||snowT?Math.min(.55,Math.max(0,snowT-3)/45):0;const amt=Math.mi
 const cx=C.position.x,cy=C.position.y,cz=C.position.z;for(let i=0;i<n;i++){const k=i*3;flP[k]=wrap(flP[k]+(Math.sin(flT*1.3+i)*.6+1.1)*dt,cx,22);flP[k+1]=wrap(flP[k+1]-(1.6+i%5*.25)*dt,cy+2,8);flP[k+2]=wrap(flP[k+2]+Math.cos(flT+i*1.7)*.5*dt,cz,22)}
 flG.attributes.position.needsUpdate=true}
 const SFX={on:true,ac:null,
-init(){if(this.ac){this.ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+init(){if(this.ac){if(this.ac.state!=='running')this.ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;try{if(navigator.audioSession&&navigator.audioSession.type!=='play-and-record')navigator.audioSession.type='playback'}catch(e){}
 const ac=this.ac=new A(),master=this.master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);
 const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 const noiseSrc=(type,f,q)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=true;const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=ac.createGain();g.gain.value=0;s.connect(fl).connect(g).connect(master);s.start();return{g,fl}};
@@ -932,7 +959,7 @@ beep(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,o=ac.crea
 update(c,gas){const ac=this.ac;if(!ac)return;const t=ac.currentTime;this.sc=Math.max(this.sc||0,c.scrape||0);
 if(!(c.hit>0)&&t-(this.last||0)<.066)return;this.last=t;const set=(p,v,k=.05)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,k)};
 set(this.echo.gain,c.i>TU.a&&c.i<TU.b?1.3:0,.1);set(this.grind.g.gain,this.sc*.5,.03);set(this.ring.g.gain,this.sc*.35,.03);set(this.grind.fl.frequency,2200+Math.random()*1800,.02);set(this.ring.fl.frequency,650+Math.random()*350,.02);this.sc=0;const wt=c.clock-c.wet<.15&&Math.abs(c.vx)>2;set(this.crunch.fl.frequency,wt?1900:650,.05);set(this.crunch.g.gain,wt?Math.min(1.1,.3+Math.abs(c.vx)*.06)*(.7+Math.random()*.5):c.clock-c.snow<.15?Math.min(.8,.15+Math.abs(c.vx)*.07)*(.6+Math.random()*.6):0,.04);
-set(this.master.gain,this.on&&mode?.5:0);const v=Math.abs(c.vx),G_=[0,13,24,36,49,63,80,110];let i=0;while(i<6&&v>G_[i+1])i++;
+set(this.master.gain,this.on&&mode?.5*VOICE.duck():0);const v=Math.abs(c.vx),G_=[0,13,24,36,49,63,80,110];let i=0;while(i<6&&v>G_[i+1])i++;
 const rpm=.25+.75*Math.min(1,(v-G_[i]*.55)/(G_[i+1]-G_[i]*.55));const f=38+Math.max(0,rpm)*105+(c.dd&&gas?18:0);
 this.osc.forEach(o=>set(o.o.frequency,f*o.m,.04));set(this.lp.frequency,260+rpm*1100+(gas?500:0));set(this.eg.gain,.13+(gas?.1:0)+rpm*.05);
 const slide=v>6?Math.min(1,Math.max(0,(Math.abs(c.beta||0)-.08)*3)+(c.dd?Math.abs(c.sl):0)+(Math.abs(c.ay)>14&&Math.abs(c.steer)>.85?.35:0)):0;
@@ -940,7 +967,8 @@ set(this.screech.g.gain,slide*.32);set(this.screech.fl.frequency,800+v*6+Math.ra
 set(this.brk.g.gain,key.brk&&c.vx>6?.14:0);set(this.nos.g.gain,key.nos&&c.n>0?.45:0,.1);set(this.wind.g.gain,Math.min(.22,v*v*.00004),.2);
 if(c.hit>0){this.thud.g.gain.cancelScheduledValues(t);this.thud.g.gain.setValueAtTime(Math.min(1.2,c.hit*.12),t);this.thud.g.gain.setTargetAtTime(0,t+.02,.08);c.hit=0}}};
 document.addEventListener('visibilitychange',()=>{if(SFX.ac)document.hidden?SFX.ac.suspend():SFX.ac.resume()});
-addEventListener('pointerdown',()=>{if(mode)SFX.init()});
+addEventListener('pointerdown',()=>{if(mode||NET.conn)SFX.init()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(VOICE.on||VOICE.wait))VOICE.off()});
 const prev={x:car_.x,z:car_.z,y:car_.y,h:car_.h},d2=new THREE.Vector2();let hudT=0,roll=0,pitch=0,pitchG=0,tail_=0,camY=0,fr=0,ft=0,slow=0;
 function tick(dt){const c=car_;acc_+=dt;while(acc_>=1/120){prev.x=c.x;prev.z=c.z;prev.y=c.yy;prev.h=c.h;if(!NET.hold){step(1/120);if(NET.racing)NET.time+=1/120}acc_-=1/120}
 const al=Math.min(1,acc_*120),X=prev.x+(c.x-prev.x)*al,Z=prev.z+(c.z-prev.z)*al,Y=prev.y+(c.yy-prev.y)*al,HD=prev.h+Math.atan2(Math.sin(c.h-prev.h),Math.cos(c.h-prev.h))*al;
