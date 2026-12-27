@@ -263,8 +263,10 @@ const KB={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'gas',ArrowDown:'brk',Space:'drif
 addEventListener('keydown',e=>{if(KB[e.code]){key[KB[e.code]]=1;e.preventDefault()}});addEventListener('keyup',e=>{if(KB[e.code])key[KB[e.code]]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 let PM=null;window.claude?.use?.('permissions').then(p=>PM=p).catch(()=>{});
-function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x===null||Math.hypot(g.x,g.y)<2)return;lastMotion=performance.now();
-const a=Math.atan2(g.y,g.x);if(a0===null)a0=a;const d=Math.atan2(Math.sin(a-a0),Math.cos(a-a0));
+// zero is always the real horizon, however the phone was held when the game opened (either landscape side)
+function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x===null)return;lastMotion=performance.now();
+if(Math.hypot(g.x,g.y)<2){tilt*=.85;return}
+const a=Math.atan2(g.y,g.x),d=a-Math.PI*Math.round(a/Math.PI);
 const v=Math.abs(d)<.03?0:d-Math.sign(d)*.03;tilt+=(Math.max(-1,Math.min(1,-v/.45))-tilt)*.35}
 function begin(m){mode=m;SFX.init();document.body.dataset.mode=m;document.body.classList.remove('garage');$('start').hidden=true;S.add(car);lod(1);lamps.forEach(l=>l.visible=true);first=true;acc_=0}
 $('m_btn').onclick=()=>begin('btn');
