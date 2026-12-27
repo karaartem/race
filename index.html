@@ -395,7 +395,7 @@ function avStep(dt){const c=car_,fx=Math.sin(c.h),fz=Math.cos(c.h),V=Math.abs(c.
 for(const A of AV.list){if(!A.on)continue;
 if(!A.go){const gap=((A.i-c.i+600)%600)*2.7;
 // it starts early enough to be lying there about a second and a half before you arrive
-if(gap<Math.max(75,10+V*2.8)&&gap>30){A.go=true;A.mesh.visible=true;const mid=roadAt(A.i,A.s*4);A.base=mid.y;
+if(gap<Math.max(45,5+V*1.6)&&gap>22){A.go=true;A.mesh.visible=true;const mid=roadAt(A.i,A.s*4);A.base=mid.y;
 A.puffs.forEach((p,i)=>{const a=roadAt(A.i,A.s*(2+Math.random()*6)),al=(i/9-.5)*20;p.x=a.x+a.tx*al;p.z=a.z+a.tz*al;p.y=a.y+1+Math.random()*2;p.d=Math.random()*.4});
 const el=$('count');el.textContent='ЛАВИНА!';setTimeout(()=>{if(el.textContent==='ЛАВИНА!')el.textContent=''},1500);SFX.rumbleNow()}continue}
 A.t+=dt;if(A.t<.8)continue;const dx=c.x-A.x,dz=c.z-A.z,a=dx*A.tx+dz*A.tz,b=(dz*A.tx-dx*A.tz)*A.s;
