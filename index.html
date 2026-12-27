@@ -15,7 +15,8 @@ button{font:600 14px system-ui,sans-serif;border:1px solid #fff6;background:#000
 #steer{position:fixed;left:max(16px,var(--sl,0px));bottom:calc(var(--bot,0px) + 14px);display:flex;gap:12px}#peds{position:fixed;right:max(16px,var(--sr,0px));bottom:calc(var(--bot,0px) + 14px);display:grid;grid-template-columns:auto auto;gap:10px}
 .pad{width:74px;height:62px;padding:0}#steer .pad{width:86px;height:86px;border-radius:50%;font-size:26px}.pad.on{background:#fffc;color:#111}
 body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display:none}
-#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:10px 16px 14px;touch-action:none}#start p{margin:4px 0;font-size:13px;text-shadow:0 1px 3px #000}#start button{background:#000a;padding:11px 16px}#start button.on{background:#fff;color:#111}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:10px 16px 14px;touch-action:none}#start p{margin:4px 0;font-size:13px;text-shadow:0 1px 3px #000}#start button{background:#000a;padding:11px 16px}#report{position:absolute;inset:10px 40px;z-index:9;display:flex;flex-direction:column;gap:8px;background:#111e;padding:10px;border-radius:12px}#report[hidden]{display:none}#rtext{flex:1;background:#000;color:#ddd;font:11px monospace;user-select:text;-webkit-user-select:text}#report div{display:flex;gap:10px;justify-content:center}
+#start button.on{background:#fff;color:#111}
 .garage #map,.garage #timer,.garage #top,.garage #dash,.garage #steer,.garage #peds,.garage #fps{visibility:hidden}
 #start[hidden]{display:none}#start h1{margin:0}#start div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#msg{max-width:420px;color:#ffd27a}
 @media (max-height:330px){.pad{height:48px}#steer .pad{width:68px;height:68px}#map{width:64px;height:64px}#timer{left:88px}}
@@ -34,8 +35,9 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="steer"><button class="pad" id="k_l" aria-label="Влево">◀</button><button class="pad" id="k_r" aria-label="Вправо">▶</button></div>
 <div id="peds"><button class="pad" id="k_drift">Ручник</button><button class="pad" id="k_nos">Нитро</button><button class="pad" id="k_brk">Тормоз</button><button class="pad" id="k_gas">Газ</button></div>
 <div id="tip" hidden role="status">Этот браузер не даёт игре развернуться на весь экран.</div>
+<div id="report" hidden><textarea id="rtext" readonly></textarea><div><button id="rcopy">Скопировать</button><button id="rclose">Закрыть</button></div></div>
 <div id="start"><div style="display:block"><h1>Горная трасса</h1><p>Крутите машину пальцем, двумя пальцами приближайте</p></div>
-<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><p>Поехали! Как будем рулить?</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
+<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><button id="rep" style="font-size:12px;padding:6px 10px;margin-bottom:6px">Отчёт о кадрах</button><p>Поехали! Как будем рулить?</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="car3.js"></script>
@@ -277,6 +279,9 @@ a0=null;lastMotion=0;addEventListener('devicemotion',onMotion);msg.textContent='
 setTimeout(()=>{if(lastMotion)begin('tilt');else msg.textContent='Датчик не отвечает. Откройте игру по ссылке в Safari или выберите кнопки.'},1200)};
 document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>pickCar(+b.dataset.car));
 try{if(localStorage.getItem('car')==='1')pickCar(1)}catch(e){}
+$('rep').onclick=()=>{let t=PERF.text();if(!PERF.t)try{t=localStorage.getItem('perf')||t}catch(e){}$('rtext').value=t;$('rcopy').textContent='Скопировать';$('report').hidden=false};
+$('rclose').onclick=()=>$('report').hidden=true;
+$('rcopy').onclick=async()=>{const t=$('rtext');try{await navigator.clipboard.writeText(t.value)}catch(e){t.focus();t.select();document.execCommand('copy')}$('rcopy').textContent='Скопировано'};
 $('cam').onclick=()=>camMode=(camMode+1)%3;$('time').onclick=()=>mood(mi=(mi+1)%3);
 $('snd').onclick=()=>{SFX.on=!SFX.on;$('snd').textContent=SFX.on?'Звук: да':'Звук: нет'};
 $('menu').onclick=()=>{mode=null;a0=null;$('msg').textContent='';$('start').hidden=false;garage()};
@@ -417,7 +422,7 @@ LD.copy(U.sd.value);LD.y=Math.max(LD.y,.75*Math.hypot(LD.x,LD.z));LD.normalize()
 SFX.update(c,mode&&((key.nos&&c.n>0)||(mode==='btn'?!key.brk:key.gas)));
 for(const k of pickups){k.m.visible=c.clock>=k.off;k.m.rotation.y+=dt*2.2}
 for(const b of breakables)if(b.v){b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;b.m.rotation.z+=dt*3.5;if(b.m.position.y<b.floor&&b.v.y<0){b.m.position.y=b.floor;b.v=null}}
-hudT+=dt;if(hudT>.09){hudT=0;hud()}R.render(S,C)}
+hudT+=dt;if(hudT>.09){hudT=0;hud()}const r0=performance.now();R.render(S,C);PERF.draw=performance.now()-r0}
 // garage: the car on a turntable before the race
 const GAR=new THREE.Scene();GAR.background=lin('#0b0d12');GAR.fog=new THREE.Fog(GAR.background,12,30);
 {const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,12),new THREE.MeshBasicMaterial({color:lin('#2a2e37'),side:THREE.BackSide})));
@@ -440,7 +445,21 @@ else{orb.p.set(e.pointerId,[e.clientX,e.clientY]);if(rot())[dx,dy]=rotDeg>0?[dy,
 function show(dt){orb.idle+=dt;if(orb.idle>2.5&&!orb.p.size)orb.yaw+=dt*.3;const d=orb.dist*(C.aspect<1.6?1.6/C.aspect:1),cp=Math.cos(orb.pitch);
 C.position.set(Math.sin(orb.yaw)*cp*d,.6+Math.sin(orb.pitch)*d,Math.cos(orb.yaw)*cp*d);C.lookAt(0,.2,0);C.fov=40;C.updateProjectionMatrix();R.render(GAR,C)}
 addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);redraw=false}});
-function frame(now){const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}if(mode)tick(dt);else show(dt);redraw=false;
+// frame log: where on the lap frames drop, and whether it is game logic, draw calls or the graphics chip
+const PERF={draw:0,sec:[],time:[],w:null,bad:[],t:0,
+add(raw,js){if(!mode||raw<=0||raw>1)return;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%600)/60);
+const put=o=>{o.n++;o.ms+=ms;o.calc+=calc;o.draw+=this.draw;o.max=Math.max(o.max,ms);o.tri+=R.info.render.triangles;if(ms>25)o.slow++};
+const fresh=()=>({n:0,ms:0,calc:0,draw:0,max:0,tri:0,slow:0});put(this.sec[k]||(this.sec[k]=fresh()));
+if(!this.w)this.w=fresh();put(this.w);this.t+=raw;
+if(this.w.ms>=10000){this.time.push({at:Math.round(this.t),...this.w,px:R.domElement.width,car:curCar,mood:mi});if(this.time.length>60)this.time.shift();this.w=null;this.save()}
+if(ms>40&&this.bad.length<25)this.bad.push(`${this.t.toFixed(0)}с участок ${k+1}: кадр ${ms.toFixed(0)}мс, расчёты ${calc.toFixed(0)}, отрисовка ${this.draw.toFixed(0)}${c.air?', в прыжке':''}${c.dd?', дрифт':''}`)},
+text(){const f=o=>`${Math.round(1000*o.n/o.ms)} FPS, худший ${o.max.toFixed(0)}мс, долгих ${(100*o.slow/o.n).toFixed(1)}%, расчёты ${(o.calc/o.n).toFixed(1)}мс, отрисовка ${(o.draw/o.n).toFixed(1)}мс, треуг. ${Math.round(o.tri/o.n/1000)}k`;
+return['ОТЧЁТ О КАДРАХ v1',navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
+'',  'ПО УЧАСТКАМ КРУГА (1-10):',...this.sec.map((o,i)=>o?`${i+1}: ${f(o)}`:null).filter(Boolean),
+'','ПО ВРЕМЕНИ (каждые 10с):',...this.time.map(o=>`${o.at}с: ${f(o)}, ширина ${o.px}, машина ${o.car}, время суток ${o.mood}`),
+this.w?`сейчас: ${f(this.w)}`:'','','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
+save(){try{localStorage.setItem('perf',this.text())}catch(e){}}};
+function frame(now){const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}const j0=performance.now();if(mode){tick(dt);PERF.add(raw,performance.now()-j0)}else show(dt);redraw=false;
 if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS · '+R.domElement.width+'×'+R.domElement.height;
 if(fps>75)top_=120;slow=mode&&fps<top_*.8?slow+1:0;good=fps>top_*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
 if(next!==PR){wantPR=next;slow=good=0}fr=ft=0}}
