@@ -44,7 +44,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="tip" hidden role="status">Этот браузер не даёт игре развернуться на весь экран.</div>
 <div id="report" hidden><textarea id="rtext" readonly></textarea><div><button id="rcopy">Скопировать</button><button id="rclose">Закрыть</button></div></div>
 <div id="start"><div style="display:block"><h1>Горная трасса</h1><p>Крутите машину пальцем, двумя пальцами приближайте</p></div>
-<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><div style="margin-bottom:4px"><button id="rep" style="font-size:12px;padding:6px 10px">Отчёт о кадрах</button><button id="netb" style="padding:6px 14px">Играть с другом</button></div><p>Поехали! Как будем рулить?</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
+<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><div style="margin-bottom:4px"><button id="rep" style="font-size:12px;padding:6px 10px">Отчёт о кадрах</button><button id="netb" style="padding:6px 14px">Играть с другом</button><button id="cap" style="font-size:12px;padding:6px 10px">Кадры: до 120</button></div><p>Поехали! Как будем рулить?</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="splash"><h1>Горная трасса</h1><div id="pbar"><i id="pfill"></i></div><p id="ptext">Загрузка…</p></div>
@@ -660,14 +660,17 @@ if(!this.w)this.w=fresh();put(this.w);this.t+=raw;
 if(this.w.ms>=10000){this.time.push({at:Math.round(this.t),...this.w,px:R.domElement.width,car:curCar,mood:mi});if(this.time.length>60)this.time.shift();this.w=null;this.save()}
 if(ms>40&&this.bad.length<25)this.bad.push(`${this.t.toFixed(0)}с участок ${k+1}: кадр ${ms.toFixed(0)}мс, расчёты ${calc.toFixed(0)}, отрисовка ${this.draw.toFixed(0)}${c.air?', в прыжке':''}${c.dd?', дрифт':''}`)},
 text(){const f=o=>`${Math.round(1000*o.n/o.ms)} FPS, худший ${o.max.toFixed(0)}мс, долгих ${(100*o.slow/o.n).toFixed(1)}%, расчёты ${(o.calc/o.n).toFixed(1)}мс, отрисовка ${(o.draw/o.n).toFixed(1)}мс, треуг. ${Math.round(o.tri/o.n/1000)}k`;
-return['ОТЧЁТ О КАДРАХ v1',navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
+return['ОТЧЁТ О КАДРАХ v1'+(cap60?', режим ровные 60':''),navigator.userAgent,`экран ${innerWidth}x${innerHeight} x${devicePixelRatio}, картинка ${R.domElement.width}x${R.domElement.height}, заезд ${this.t.toFixed(0)}с`,
 '',  'ПО УЧАСТКАМ КРУГА (1-10):',...this.sec.map((o,i)=>o?`${i+1}: ${f(o)}`:null).filter(Boolean),
 '','ПО ВРЕМЕНИ (каждые 10с):',...this.time.map(o=>`${o.at}с: ${f(o)}, ширина ${o.px}, машина ${o.car}, время суток ${o.mood}`),
 this.w?`сейчас: ${f(this.w)}`:'','','ДОЛГИЕ КАДРЫ:',...this.bad].join('\n')},
 save(){try{localStorage.setItem('perf',this.text())}catch(e){}}};
-function frame(now){const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}const j0=performance.now();if(mode){tick(dt);PERF.add(raw,performance.now()-j0)}else show(dt);redraw=false;
+let cap60=false;try{cap60=localStorage.getItem('cap')==='1'}catch(e){}
+const capText=()=>$('cap').textContent=cap60?'Кадры: ровные 60':'Кадры: до 120';capText();
+$('cap').onclick=()=>{cap60=!cap60;capText();try{localStorage.setItem('cap',cap60?'1':'0')}catch(e){}};
+function frame(now){if(cap60&&now-last<14)return requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H)}const j0=performance.now();if(mode){tick(dt);PERF.add(raw,performance.now()-j0)}else show(dt);redraw=false;
 if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS · '+R.domElement.width+'×'+R.domElement.height;
-if(fps>75)top_=120;slow=mode&&fps<top_*.8?slow+1:0;good=fps>top_*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
+if(fps>75)top_=120;const goal=cap60?60:top_;slow=mode&&fps<goal*.8?slow+1:0;good=fps>goal*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
 if(next!==PR){wantPR=next;slow=good=0}fr=ft=0}}
 requestAnimationFrame(frame)}
 R.compile(S,C);garage();R.compile(GAR,C);requestAnimationFrame(frame);
