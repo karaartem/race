@@ -632,7 +632,7 @@ const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz,cf=fx*o.tx+fz*o.
 pa=Math.abs(cf)*2.3+Math.abs(cs)*.9+2.3-Math.abs(a),pb=Math.abs(cs)*2.3+Math.abs(cf)*.9+2.6-Math.abs(b);if(pa<=0||pb<=0)continue;
 let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;
 if(o.t<1.1&&!o.hurt){// caught while they are still rolling: one hard knock towards the free half
-o.hurt=true;c.dmg=Math.min(100,(c.dmg||0)+10);c.bump=c.clock;c.hit=Math.max(c.hit,11);wx=wx*.45-o.fx*7;wz=wz*.45-o.fz*7;c.dd=0;c.sl=0;c.sla=0;if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')}
+o.hurt=true;if(!devFree())c.dmg=Math.min(100,(c.dmg||0)+10);c.bump=c.clock;c.hit=Math.max(c.hit,11);wx=wx*.45-o.fx*7;wz=wz*.45-o.fz*7;c.dd=0;c.sl=0;c.sla=0;if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')}
 // pushed out towards the free half when caught deep inside, so nobody is trapped under the logs
 const side=dx*o.fx+dz*o.fz;let nx,nz,d;if(pa<pb&&Math.abs(a)>1.2){const k=a<0?-1:1;nx=o.tx*k;nz=o.tz*k;d=pa}else{nx=-o.fx;nz=-o.fz;d=Math.min(pb,.12+Math.max(0,side))}
 c.x+=nx*d;c.z+=nz*d;const vn=wx*nx+wz*nz;if(vn<0){wx-=1.1*vn*nx;wz-=1.1*vn*nz;wx*=.92;wz*=.92;c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}
@@ -737,7 +737,7 @@ catch(e){console.error(e);msg.textContent='';alert('Не получилось з
 selectCar(i)}
 const $id=id=>document.getElementById(id);let car2=null;
 
-async function ensureCar(i,progress){if(cars[i])return;car2=car2||loadCar('car911.bin',progress).then(d=>{cars[1]=buildCar(d,'Rose metallic',.35);lod(racing);selectCar(curCar)}).catch(e=>{car2=null;throw e});await car2}
+async function ensureCar(i,progress){if(cars[i])return;car2=car2||loadCar('car911.bin',progress).then(d=>{cars[1]=buildCar(d,'Rose metallic',.35);lod(racing);selectCar(curCar);if(!mode)warm()}).catch(e=>{car2=null;throw e});await car2}
 cars[0]=buildCar(window.CARDATA,'Majestic Black Pearl',.335);window.CARDATA=null;wheels.push(...cars[0].wheels);
 const lamps=[-.65,.65].map(a=>{const l=new THREE.SpotLight(0xfff1cc,0,90,.45,.5,1);l.position.set(a,.9,2.2);l.target.position.set(a,0,22);car.add(l,l.target);return l});
 const U={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sc:{value:new THREE.Color()},sd:{value:new THREE.Vector3()},st:{value:0},au:{value:0},at:{value:0}};
@@ -1092,7 +1092,7 @@ const a=P_.array,n=N_.array,R2=.75*.75,amax=N_.normalized?(n instanceof Int8Arra
 const w=(1-d2/R2)*power,w2=Math.sin(a[i]*23+a[i+2]*31)*.5+Math.sin(a[i+1]*41+a[i+2]*17)*.5,l=Math.hypot(a[i],a[i+2])||1,push=w*(.05+.04*w2);a[i]-=a[i]/l*push;a[i+2]-=a[i+2]/l*push;
 for(let j=0;j<3;j++)n[i+j]=Math.max(-amax,Math.min(amax,n[i+j]+Math.sin(a[i+(j+1)%3]*37+j)*.3*w*amax))}P_.needsUpdate=N_.needsUpdate=true}}
 function repair(){if(!dented)return;for(const g of dented){g.attributes.position.array.set(g.userData.p0);g.attributes.normal.array.set(g.userData.n0);g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true}}
-function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&c.clock-c.snow>.3&&!(c.clock-c.land<.4)&&!(c.clock-c.bump<.3)){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
+function damage(c,dt,X,Y,Z,HD){hurtT-=dt;if(c.hit>5&&hurtT<0&&mode&&!devFree()&&c.clock-c.snow>.3&&!(c.clock-c.land<.4)&&!(c.clock-c.bump<.3)){hurtT=.6;const power=Math.min(1,(c.hit-4)/12);c.dmg=Math.min(100,(c.dmg||0)+2+power*8);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново');
 const s=Math.sin(c.h),co=Math.cos(c.h);let lx=(Math.random()-.5)*1.6,lz=c.vx<0?-2.2:2.2;if(c.scx!==undefined&&c.scrape>0){const dx=c.scx-c.x,dz=c.scz-c.z;lx=co*dx-s*dz;lz=s*dx+co*dz}dent(lx,lz,.5+power*.8)}
 if(!SFX.on||!SFX.ac)c.hit=0;
 if((c.dmg||0)>55){smT+=dt;if(smT>.09){smT=0;const p=smoke[si++%smoke.length];p.userData.a=0;p.position.set(X+Math.sin(HD)*1.7,Y+.9,Z+Math.cos(HD)*1.7)}}}
@@ -1216,12 +1216,13 @@ addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);red
 // frame log: where on the lap frames drop, and whether it is game logic, draw calls or the graphics chip
 const DEV=['обычная','без тени машины','без ёлок','без узоров на горах','чёткость ниже','без горок и снегопада'];
 var bLift=0,bCur=0,devOn=false,devCur=0,devKey='',devWait=0;
+function devFree(){return devOn&&!NET.racing}
 function devSet(k){devCur=k;const sh=k===1,f=o=>{const u=o.userData;if(u.tree)o.visible=k!==2;else if(u.hill)o.visible=k!==5;
 if(sh){if(o.receiveShadow){u.rs=1;o.receiveShadow=false}if(o.castShadow){u.cs=1;o.castShadow=false}}else{if(u.rs){o.receiveShadow=true;u.rs=0}if(u.cs){o.castShadow=true;u.cs=0}}};S.traverse(f);car.traverse(f);
 mtOn.value=k===3?0:1;const want=devOn?(k===4?Math.min(1.3,PRMIN*.77):PRMIN):PRMAX;if(want!==PR)wantPR=want}
 function devStep(){const c=car_,s=Math.floor((c.i%NT)/NT*10),key=c.lap+':'+s;if(key!==devKey){devKey=key;devSet((s+Math.max(0,c.lap))%DEV.length);devWait=performance.now()+1200}}
-$('dev').onclick=()=>{devOn=!devOn;devKey='';if(devOn)PERF.dv=[];else devSet(0);$('dev').textContent=devOn?'Разработчик: вкл':'Разработчик: выкл';
-$('msg').textContent=devOn?'Проедьте 6 кругов: графика будет меняться на участках. Потом «Отчёт о кадрах».':''};
+$('dev').onclick=()=>{devOn=!devOn;devKey='';if(devOn){PERF.dv=[];if(devFree()){car_.dmg=0;repair()}devSet(1);warm();devSet(0)}else devSet(0);$('dev').textContent=devOn?'Разработчик: вкл':'Разработчик: выкл';
+$('msg').textContent=devOn?'Проедьте 6 кругов: графика будет меняться на участках, повреждения выключены. Потом «Отчёт о кадрах».':''};
 function devText(){if(!PERF.dv.length)return[];const f=o=>`${Math.round(1000*o.n/o.ms)}/${o.gn?(o.g/o.gn).toFixed(1):'-'}`,out=['','ТЕСТ ГРАФИКИ (FPS / видеочип мс):'];
 DEV.forEach((name,k)=>{let n=0,ms=0,g=0,gn=0,dg=0,dm=0,m=0;for(const r of PERF.dv){if(!r||!r[k]||!r[k].n)continue;const o=r[k];n+=o.n;ms+=o.ms;g+=o.g;gn+=o.gn;const b=r[0];if(k&&b&&b.n&&o.gn&&b.gn){dg+=o.g/o.gn-b.g/b.gn;dm+=o.ms/o.n-b.ms/b.n;m++}}
 if(n)out.push(`${name}: ${f({n,ms,g,gn})}${m?`, против обычной на тех же участках: видеочип ${(dg/m).toFixed(1)}мс, кадр ${(dm/m).toFixed(1)}мс (участков ${m})`:''}`)});
@@ -1231,13 +1232,16 @@ mark(s){if(this.ev.length<40)this.ev.push(this.t.toFixed(0)+'с '+s)},
 // every screen callback, drawn or skipped: shows the real refresh rate, a busy browser and a late graphics chip
 cb(now){const d=now-this.prev;this.prev=now;if(!mode)return;const w=this.w||(this.w=this.fresh());
 if(d>0&&d<1000)w.r[d<9.5?0:d<10.5?1:d<12?2:d<14?3:d<18?4:5]++;const lag=Math.max(0,performance.now()-now);w.lag+=lag;w.lagN++;w.lagMax=Math.max(w.lagMax,lag);
-if(this.fence){const gl=R.getContext();if(gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.SIGNALED){const g=performance.now()-this.f0;w.gpu+=g;w.gpuN++;w.gpuMax=Math.max(w.gpuMax,g);if(devOn&&this.f0>devWait){const d=this.dcell();d.g+=g;d.gn++}gl.deleteSync(this.fence);this.fence=null}
-else if(performance.now()-this.f0>500){gl.deleteSync(this.fence);this.fence=null}}},
-drawn(){const gl=R.getContext();if(!mode||this.fence||!gl.fenceSync)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();this.f0=performance.now()},
+},
+// one frame in 30 is timed; asked again after every message so the wait for the next screen call is not counted
+drawn(){const gl=R.getContext();if(!mode||this.fence||!gl.fenceSync||(this.nf=(this.nf||0)+1)%30)return;this.fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();this.f0=performance.now();
+if(!this.mc){this.mc=new MessageChannel();this.mc.port1.onmessage=()=>this.poll()}this.mc.port2.postMessage(0)},
+poll(){if(!this.fence)return;const gl=R.getContext(),g=performance.now()-this.f0,done=gl.getSyncParameter(this.fence,gl.SYNC_STATUS)===gl.SIGNALED;if(!done&&g<100){this.mc.port2.postMessage(0);return}
+if(done&&g<100&&mode){const w=this.w||(this.w=this.fresh());w.gpu+=g;w.gpuN++;w.gpuMax=Math.max(w.gpuMax,g);if(devOn&&this.f0>devWait){const d=this.dcell();d.g+=g;d.gn++}}gl.deleteSync(this.fence);this.fence=null},
 // the same small sum every time: if it gets slower, the phone has lowered its processor speed
 bench(){const a=performance.now();let x=0;for(let i=1;i<2400000;i++)x=(x+Math.imul(i,2654435761))|0;this.f1=x;return performance.now()-a},
 fresh(){return{n:0,ms:0,calc:0,draw:0,max:0,tri:0,slow:0,r:[0,0,0,0,0,0],k:[0,0,0,0,0],lag:0,lagN:0,lagMax:0,gpu:0,gpuN:0,gpuMax:0,v:0,calls:0}},
-add(raw,js){if(this.skip){this.skip=false;return}if(!mode||raw<=0||raw>1)return;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%NT)/NT*10);
+add(raw,js){if(this.skip){this.skip=false;return}if(mode&&raw>1){if(!this.hid&&this.bad.length<40)this.bad.push(`${this.t.toFixed(0)}с ЗАВИСАНИЕ ${raw.toFixed(1)}с, участок ${Math.floor((car_.i%NT)/NT*10)+1}`);this.hid=false;return}if(!mode||raw<=0)return;this.hid=false;const ms=raw*1000,c=car_,calc=Math.max(0,js-this.draw),k=Math.floor((c.i%NT)/NT*10);
 const put=o=>{o.n++;o.ms+=ms;o.calc+=calc;o.draw+=this.draw;o.max=Math.max(o.max,ms);o.tri+=R.info.render.triangles;if(ms>25)o.slow++};
 put(this.sec[k]||(this.sec[k]=this.fresh()));
 if(devOn&&performance.now()>devWait){const d=this.dcell();d.n++;d.ms+=ms}
@@ -1255,12 +1259,16 @@ let cap60=true;try{cap60=localStorage.getItem('cap')!=='0'}catch(e){}
 const capText=()=>$('cap').textContent=cap60?'Кадры: ровные 60':'Кадры: до 120';capText();
 $('cap').onclick=()=>{cap60=!cap60;capText();try{localStorage.setItem('cap',cap60?'1':'0')}catch(e){}};
 let nextT=0;
-document.addEventListener('visibilitychange',()=>PERF.mark(document.hidden?'свернули':'вернулись'));addEventListener('resize',()=>PERF.mark('размер экрана '+innerWidth+'x'+innerHeight));
+document.addEventListener('visibilitychange',()=>(PERF.hid=true,PERF.mark(document.hidden?'свернули':'вернулись')));addEventListener('resize',()=>PERF.mark('размер экрана '+innerWidth+'x'+innerHeight));
 function frame(now){PERF.cb(now);if(cap60){if(now<nextT-3)return requestAnimationFrame(frame);nextT=Math.max(nextT+1000/60,now)}const raw=(now-last)/1000,dt=Math.max(0,Math.min(raw,.05));last=now;if(wantPR){PR=wantPR;wantPR=0;R.setPixelRatio(PR);R.setSize(W,H);PERF.mark('чёткость '+PR.toFixed(1))}const j0=performance.now();if(mode){if(devOn)devStep();hourStep(dt);tick(dt);PERF.add(raw,performance.now()-j0);PERF.drawn()}else show(dt);redraw=false;
 if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.round(fps)+' FPS · '+R.domElement.width+'×'+R.domElement.height+(devOn&&mode?' · тест: '+DEV[devCur]:'');
 if(fps>75)top_=120;const goal=cap60?60:top_;slow=mode&&fps<goal*.8?slow+1:0;good=fps>goal*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
 if(next!==PR&&!devOn){wantPR=next;slow=good=0}fr=ft=0}}
 requestAnimationFrame(frame)}
-R.compile(S,C);garage();R.compile(GAR,C);requestAnimationFrame(frame);
+// R.compile misses the headlights that travel with the car, so draw the whole race scene once instead
+function warm(){const par=car.parent,lit=lamps.map(l=>l.visible),hid=[],cut=[];S.add(car);lamps.forEach(l=>l.visible=true);
+S.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}if(o.frustumCulled){cut.push(o);o.frustumCulled=false}});
+R.render(S,C);hid.forEach(o=>o.visible=false);cut.forEach(o=>o.frustumCulled=true);lamps.forEach((l,i)=>l.visible=lit[i]);if(par)par.add(car);else S.remove(car)}
+warm();garage();R.compile(GAR,C);requestAnimationFrame(frame);
 }
 </script></body></html>
