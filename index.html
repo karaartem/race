@@ -864,7 +864,7 @@ function setHour(k,now){if(now){tHour=k;tK=1;applyLook(LOOKS[HOURS[k]]);newEnv()
 function hourStep(dt){const c=car_;if(c.clock<tEnv){fLap=0;fHalf=false}tEnv=c.clock;
 if(NET.racing&&NET.other){let bd=1e9,fi=0;for(let i=0;i<NT;i+=2){const p=P[i],q=(p.x-NET.other.x)**2+(p.z-NET.other.z)**2;if(q<bd){bd=q;fi=i}}if(fi>200&&fi<430)fHalf=true;if(fHalf&&fi<30){fHalf=false;fLap++}}
 if(tPick)return;mi=tHour;const lead=Math.max(c.lap,fLap),want=devOn?0:NET.racing||NET.done?Math.min(2,lead):lead%3;if(want!==tHour)setHour(want,c.clock<1);
-if(tK<1){tK=Math.min(1,tK+dt/20);applyLook(mixLook(tFrom,LOOKS[HOURS[tHour]],tK*tK*(3-2*tK)));const n=Math.floor(tK*24);if(n!==tStep){tStep=n;newEnv()}}}
+if(tK<1){tK=Math.min(1,tK+dt/20);applyLook(mixLook(tFrom,LOOKS[HOURS[tHour]],tK*tK*(3-2*tK)));const n=Math.floor(tK*8);if(n!==tStep){tStep=n;newEnv()}}}
 mood(1);
 const $=id=>document.getElementById(id);
 const key={l:0,r:0,gas:0,brk:0,drift:0,nos:0};let mode=null,camMode=0,tilt=0,a0=null,lastMotion=0,mi=1;
