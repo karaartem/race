@@ -344,12 +344,14 @@ const tmats=[0,.12,.55,.6].map(base=>{const m=new THREE.MeshBasicMaterial({map:t
 m.onBeforeCompile=sh=>{sh.uniforms.sb={value:base};sh.vertexShader='uniform float sb;varying float vSnow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat rr=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);vSnow=sb+rr*rr*.85;');
 sh.fragmentShader='varying float vSnow;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat lm=dot(texelColor.rgb,vec3(.3,.59,.11));float kk=clamp(vSnow*1.5-(1.-smoothstep(.015,.2,lm))*.55,0.,.92);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.8,.93)*(.5+lm*1.2)*diffuse,kk);')};treeMats.push(m);return m});
 const greens=[[1.35,1.12,.55],[.6,.92,1],[1,1.08,.82],[.62,.8,.6],[1.15,1.18,.98],[.78,1.08,.62]];
-const d=document.createElement('canvas');d.width=128;d.height=64;{const g=d.getContext('2d');g.filter='blur(2px)';g.fillStyle='rgba(0,0,0,.5)';
-const r=g.createRadialGradient(40,32,3,40,32,30);r.addColorStop(0,'rgba(0,0,0,.55)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(8,0,64,64);
-g.fillStyle='rgba(0,0,0,.34)';g.beginPath();g.moveTo(30,8);for(const[x,y]of[[58,22],[52,18],[80,27],[74,23],[124,32],[74,41],[80,37],[52,46],[58,42],[30,56]])g.lineTo(x,y);g.fill()}
+const d=document.createElement('canvas');d.width=128;d.height=64;{const g=d.getContext('2d');
+// three passes, wide and faint to narrow and dark: a soft edge without relying on canvas filters
+const r=g.createRadialGradient(40,32,3,40,32,30);r.addColorStop(0,'rgba(14,24,62,.6)');r.addColorStop(1,'rgba(14,24,62,0)');g.fillStyle=r;g.fillRect(8,0,64,64);
+for(const[w,al]of[[1.25,.09],[1,.12],[.72,.14]]){const f=g.createLinearGradient(30,0,126,0);f.addColorStop(0,`rgba(16,28,70,${al*2})`);f.addColorStop(1,`rgba(16,28,70,${al*.5})`);g.fillStyle=f;g.beginPath();g.moveTo(30,32-24*w);
+for(const[x,y]of[[58,-10],[52,-14],[80,-5],[74,-9],[124,0],[74,9],[80,5],[52,14],[58,10],[30,24]])g.lineTo(x,32+y*w);g.fill()}}
 const pg=new THREE.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);const sm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(d),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,side:THREE.DoubleSide});
 sm.onBeforeCompile=sh=>{sh.uniforms.sd2=shU.d;sh.uniforms.sl=shU.l;sh.vertexShader='uniform vec2 sd2;uniform float sl;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat su=-.36+(position.x+.5)*sl*1.1;transformed.xz=sd2*su+vec2(-sd2.y,sd2.x)*position.z;')};
-deco={tgeo,mat:tmats[0]};
+deco={tgeo,mat:tmats[0]};shU.m=sm;
 const q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),n=new THREE.Vector3();
 for(const list of sec){if(!list.length)continue;const box=new THREE.Box3();list.forEach(t=>box.expandByPoint(new THREE.Vector3(t[0],t[1],t[2])));box.expandByScalar(20);const bs=box.getBoundingSphere(new THREE.Sphere());
 const make=(g,mat,f)=>{const gg=g.clone();const m=new THREE.InstancedMesh(gg,mat,list.length);m.userData.tree=1;list.forEach((t,i)=>{f(t);m.setMatrixAt(i,M)});gg.boundingSphere=bs;m.frustumCulled=true;S.add(m)};
@@ -761,26 +763,27 @@ const M3=[['#1e6fd9','#b9d9f5','#fff6dd',[.4,.75,.3],2.2,'#bcd8ff','#54482f',.75
 const pm=new THREE.PMREMGenerator(R);let env;
 // the look of an hour as plain numbers, so that two of them can be mixed
 const col_=x=>lin(x),LOOKS=(()=>{const L=M3.map(([t,h_,s,d,si,hs,hg,hi,st,n],i)=>({t:col_(t),h:col_(h_),sc:col_(s),sd:new THREE.Vector3(...d).normalize(),si,hs:col_(hs),hg:col_(hg),hi,st,au:[0,.85,1][i],lamp:n?4:0,tail:n?2.5:1,
-tint:[[1.05,1.08,1],[1.1,.95,.8],[.2,.27,.42]][i],tree:[[1,.97,.96],[1,.95,.93],[.2,.27,.42]][i],mt:[[1,1,1.02],[1,.97,.96],[.16,.21,.36]][i],len:[.95,1.25,.95][i]}));
+tint:[[1.05,1.08,1],[1.1,.95,.8],[.2,.27,.42]][i],tree:[[1,.97,.96],[1,.95,.93],[.2,.27,.42]][i],mt:[[1,1,1.02],[1,.97,.96],[.16,.21,.36]][i],len:[.95,1.25,.95][i],shade:[.7,.82,.6][i]}));
 return{day:L[0],sunset:L[1],night:L[2]}})();
 const mixLook=(a,b,k)=>{const o={};for(const key in a){const x=a[key],y=b[key];o[key]=x.isColor?x.clone().lerp(y,k):x.isVector3?x.clone().lerp(y,k).normalize():Array.isArray(x)?x.map((v,i)=>v+(y[i]-v)*k):x+(y-x)*k}return o};
-LOOKS.evening=mixLook(LOOKS.sunset,LOOKS.night,.45);LOOKS.evening.sd.copy(LOOKS.sunset.sd);LOOKS.evening.len=2.1;LOOKS.evening.au=.95;
+LOOKS.evening=mixLook(LOOKS.sunset,LOOKS.night,.45);LOOKS.evening.sd.copy(LOOKS.sunset.sd);LOOKS.evening.len=2.1;LOOKS.evening.shade=1;LOOKS.evening.au=.95;
 var NOW=LOOKS.sunset;
 function applyLook(o){NOW=o;U.top.value.copy(o.t);U.hor.value.copy(o.h);U.sc.value.copy(o.sc);U.sd.value.copy(o.sd);U.st.value=o.st;U.au.value=o.au;
 sun.color.copy(o.sc);hemi.color.copy(o.hs);hemi.groundColor.copy(o.hg);S.fog.color.copy(o.h);
 if(!dimmed){sun.intensity=o.si;hemi.intensity=o.hi;lamps.forEach(l=>l.intensity=o.lamp)}
 for(const m of treeMats)m.color.setRGB(...(m.userData.tint?o.tree:o.tint));tails.forEach(m=>m.emissiveIntensity=o.tail);mtTint.value.set(...o.mt);
-const hx=o.sd.x,hz=o.sd.z,hl=Math.hypot(hx,hz)||1;shU.d.value.set(-hx/hl,-hz/hl);shU.l.value=o.len}
-function newEnv(){const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),skyMat));const old=env;env=pm.fromScene(es);S.environment=env.texture;if(old)old.dispose()}
+const hx=o.sd.x,hz=o.sd.z,hl=Math.hypot(hx,hz)||1;shU.d.value.set(-hx/hl,-hz/hl);shU.l.value=o.len;if(shU.m)shU.m.opacity=o.shade}
+let envScene=null;
+function newEnv(){if(!envScene){envScene=new THREE.Scene();envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),skyMat))}const old=env;env=pm.fromScene(envScene);S.environment=env.texture;if(old)old.dispose()}
 function mood(i){moodI=i;dimmed=false;if(tunnelM)tunnelM.color.setScalar(1);road.envMapIntensity=.7;applyLook(LOOKS[['day','sunset','night'][i]]);newEnv()}
 // automatic time: every lap of the leader moves on to the next hour, over ten seconds
 const HOURS=['sunset','evening','night'],PICK=['auto','day','sunset','night'],PICKNAME=['авто','день','закат','ночь'];
-let tPick=0,tHour=0,tFrom=null,tK=1,tHalf=false,tEnv=0,fLap=0,fHalf=false;
-function setHour(k,now){if(now){tHour=k;tK=1;applyLook(LOOKS[HOURS[k]]);newEnv();return}tFrom=NOW;tHour=k;tK=0;tHalf=false}
+let tPick=0,tHour=0,tFrom=null,tK=1,tStep=0,tEnv=0,fLap=0,fHalf=false;
+function setHour(k,now){if(now){tHour=k;tK=1;applyLook(LOOKS[HOURS[k]]);newEnv();return}tFrom=NOW;tHour=k;tK=0;tStep=0}
 function hourStep(dt){const c=car_;if(c.clock<tEnv){fLap=0;fHalf=false}tEnv=c.clock;
 if(NET.racing&&NET.other){let bd=1e9,fi=0;for(let i=0;i<NT;i+=2){const p=P[i],q=(p.x-NET.other.x)**2+(p.z-NET.other.z)**2;if(q<bd){bd=q;fi=i}}if(fi>200&&fi<430)fHalf=true;if(fHalf&&fi<30){fHalf=false;fLap++}}
 if(tPick)return;mi=tHour;const lead=Math.max(c.lap,fLap),want=devOn?0:NET.racing||NET.done?Math.min(2,lead):lead%3;if(want!==tHour)setHour(want,c.clock<1);
-if(tK<1){tK=Math.min(1,tK+dt/10);applyLook(mixLook(tFrom,LOOKS[HOURS[tHour]],tK*tK*(3-2*tK)));if(!tHalf&&tK>.5){tHalf=true;newEnv()}if(tK>=1)newEnv()}}
+if(tK<1){tK=Math.min(1,tK+dt/20);applyLook(mixLook(tFrom,LOOKS[HOURS[tHour]],tK*tK*(3-2*tK)));const n=Math.floor(tK*24);if(n!==tStep){tStep=n;newEnv()}}}
 mood(1);
 const $=id=>document.getElementById(id);
 const key={l:0,r:0,gas:0,brk:0,drift:0,nos:0};let mode=null,camMode=0,tilt=0,a0=null,lastMotion=0,mi=1;
