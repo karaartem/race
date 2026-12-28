@@ -645,7 +645,7 @@ const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if(o.t>.4&&!c.ai
 function dropPile(o,mine){o.fall=true;o.mine=mine;o.t=-.3}
 // the friend knocked a stack over: show the same one here, and take away anything it would lie on
 function friendDrop(i,s){let o=TR.piles.find(p=>p.on&&p.i===i&&p.s===s);if(o&&o.fall)return;if(!o){o=TR.piles.find(p=>!p.fall);if(!o)return;placePile(o,i,s)}
-for(const k of[...TR.oil,...TR.ice,...TR.logs])if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.x=k.z=1e5;k.m.visible=false}
+for(const k of[...TR.oil,...TR.ice,...TR.logs])if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.x=k.z=1e5;k.k=1;k.m.visible=false}
 for(const k of TR.props)if(Math.hypot(k.m.position.x-o.x,k.m.position.z-o.z)<25){k.hit=1;k.v=null;k.m.visible=false}
 for(const k of TR.kegs)if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.on=false;k.m.visible=k.p.visible=false}
 dropPile(o,false);toast((NET.bot?'Бот':'Друг')+' обрушил брёвна впереди')}
@@ -655,13 +655,13 @@ if(!o.fall){const dx=o.px-c.x,dz=o.pz-c.z;if(Math.abs(dx*fx+dz*fz)<2.6&&Math.abs
 if(o.t<1.4){o.t+=dt;o.G.set(Math.max(0,o.t))}
 if(o.t<.35||c.air)continue;if(o.mine){if(Math.hypot(c.x-o.x,c.z-o.z)<10)continue;o.mine=false;o.hurt=true}
 const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz,cf=fx*o.tx+fz*o.tz,cs=fz*o.tx-fx*o.tz,
-pa=Math.abs(cf)*2.3+Math.abs(cs)*.9+2.3-Math.abs(a),pb=Math.abs(cs)*2.3+Math.abs(cf)*.9+2.6-Math.abs(b);if(pa<=0||pb<=0)continue;
+pa=Math.abs(cf)*2.3+Math.abs(cs)*.9+2.3-Math.abs(a),pb=Math.abs(cs)*2.3+Math.abs(cf)*.9+2.6-Math.abs(b);if(pa<=0||pb<=0)continue;const touch=logHit(c,o,2.3,2.6);if(!touch)continue;
 let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;
 if(o.t<1.1&&!o.hurt){// caught while they are still rolling: one hard knock towards the free half
 o.hurt=true;if(!devFree())c.dmg=Math.min(100,(c.dmg||0)+10);c.bump=c.clock;c.hit=Math.max(c.hit,11);wx=wx*.45-o.fx*7;wz=wz*.45-o.fz*7;c.dd=0;c.sl=0;c.sla=0;if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')}
 // pushed out towards the free half when caught deep inside, so nobody is trapped under the logs
 const side=dx*o.fx+dz*o.fz;let nx,nz,d;if(pa<pb&&Math.abs(a)>1.2){const k=a<0?-1:1;nx=o.tx*k;nz=o.tz*k;d=pa}else{nx=-o.fx;nz=-o.fz;d=Math.min(pb,.12+Math.max(0,side))}
-c.x+=nx*d;c.z+=nz*d;const vn=wx*nx+wz*nz;if(vn<0){wx-=1.1*vn*nx;wz-=1.1*vn*nz;wx*=.92;wz*=.92;c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}
+d=Math.min(d,touch.d+.05);c.x+=nx*d;c.z+=nz*d;c.wood=Math.max(c.wood||0,Math.min(1,.4+Math.hypot(wx,wz)/20));const vn=wx*nx+wz*nz;if(vn<0){wx-=1.1*vn*nx;wz-=1.1*vn*nz;const keep=vn<-2?.92:.998;wx*=keep;wz*=keep;if(vn<-.5)c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}
 c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz}}
 const snowmen=(()=>{const mat=new THREE.MeshLambertMaterial({vertexColors:true,emissive:lin('#202830'),flatShading:true}),glow=new THREE.MeshBasicMaterial({color:0xff2a14});
 const pos=[],col=[],nor=[],M_=new THREE.Matrix4(),E=new THREE.Euler(),V=new THREE.Vector3(1,1,1),add=(g,c,x,y,z,rx=0,ry=0,rz=0,sy=1)=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(M_.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(E.set(rx,ry,rz)),V.set(1,sy,1)));g.computeVertexNormals();const k=lin(c),a=g.attributes.position.array,b=g.attributes.normal.array;for(let i=0;i<a.length;i+=3){pos.push(a[i],a[i+1],a[i+2]);nor.push(b[i],b[i+1],b[i+2]);col.push(k.r,k.g,k.b)}};
@@ -713,7 +713,8 @@ Object.assign(o,{x:a.x,z:a.z});pitU[n].set(a.x,a.z,o.R,o.f)})}
 const put=(o,i,l,lift)=>{const a=roadAt(i,l);o.m.position.set(a.x,a.y+lift,a.z);o.m.rotation.set(a.pitch,a.yaw,0,'YXZ');Object.assign(o,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})};
 // its own dice, so the rest of the lap is laid out the same either way; both players get the same
 const dr=rng(TR.seed*31+lap*104729),darkLap=dr()<.55;TR.dark=null;
-for(const L of TR.logs){const i=darkLap&&TR.dark===null?spot(j=>j>TU.a+13&&j<TU.a+26):spot();if(darkLap&&TR.dark===null&&i>TU.a&&i<TU.b)TR.dark=i+6;const s=r()<.5?-1:1,a=roadAt(i,s*3.6);L.m.position.set(a.x,a.y,a.z);L.m.rotation.set(0,a.yaw+(s>0?Math.PI:0),0);{const w=roadAt(i-14,7.9+lakeX(i-14));TR.signs[3].position.set(w.x,w.y,w.z);TR.signs[3].rotation.y=w.yaw}Object.assign(L,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz})}
+for(const L of TR.logs){const i=darkLap&&TR.dark===null?spot(j=>j>TU.a+13&&j<TU.a+26):spot();if(darkLap&&TR.dark===null&&i>TU.a&&i<TU.b)TR.dark=i+6;const s=r()<.5?-1:1,a=roadAt(i,s*3.6);L.m.position.set(a.x,a.y,a.z);L.m.rotation.set(0,a.yaw+(s>0?Math.PI:0),0);{const w=roadAt(i-14,7.9+lakeX(i-14));TR.signs[3].position.set(w.x,w.y,w.z);TR.signs[3].rotation.y=w.yaw}Object.assign(L,{x:a.x,z:a.z,y:a.y,tx:a.tx,tz:a.tz});const c0=roadAt(i,0);// (ux,uz) points from the rail end to the free end on the road
+Object.assign(L,{ux:(c0.x-a.x)/3.6,uz:(c0.z-a.z)/3.6,k:1,moved:false,car:null,rise:-Math.tan(a.pitch)});L.m.children[0].rotation.x=0}
 for(let n=0;n<2;n++){const i=spot(),s=r()<.5?-1:1;for(let k=0;k<7;k++){const o=TR.props[n*7+k],bar=k<4,j=bar?i:i-9+(k-4)*3,l=s*(bar?1.3+k*1.75:6.6-(k-4)*2.2);put(o,j,l,bar?.55:0);o.v=null;o.hit=0;o.floor=o.m.position.y-(bar?.35:0)}}
 TR.oil.forEach((o,n)=>{const i=spot(),l=(r()*2-1)*2.8;put(o,i,l,.05);o.k=r()<.5?-1:1;
 for(let k=0;k<2;k++){const b=TR.props[14+n*2+k],side=(l>0?-1:1)*(k?-1:1),lift=.47;put(b,i+(k?2:-1),Math.max(-6.2,Math.min(6.2,l+side*3.6)),lift);b.v=null;b.hit=0;b.floor=b.m.position.y-lift+.46}const a=roadAt(i-11,7.9+lakeX(i-11));TR.signs[n].position.set(a.x,a.y,a.z);TR.signs[n].rotation.y=a.yaw});
@@ -721,7 +722,17 @@ TR.ice.forEach(o=>{const i=spot(),l=(r()*2-1)*2.4;put(o,i,l,.045)});
 snowmen.forEach(o=>{const i=spot(clear),a=roadAt(i,(r()<.5?-1:1)*(.8+r()*3.6));o.i=i;o.out=false;o.m.visible=true;o.m.position.set(a.x,a.y,a.z);o.m.rotation.y=a.yaw+Math.PI;Object.assign(o,{x:a.x,z:a.z,y:a.y})})}
 layTraps(0);
 function blackout(on){if(on===dimmed)return;dimmed=on;const si=NOW.si,hi=NOW.hi;tunnelM.color.setScalar(on?.035:1);sun.intensity=on?.05:si;hemi.intensity=on?.06:hi;road.envMapIntensity=on?.04:.7;lamps.forEach(l=>l.intensity=on?2.6:NOW.lamp)}
-function traps(){avStep(1/120);pileStep(1/120);kegStep(1/120);smStep();const c=car_;
+// the car as a turned rectangle against a log lying as a turned rectangle: how deep and which way out, or null when they do not touch.
+// (tx,tz) points through the log's thickness (half A), the other axis runs along it (half B)
+function logHit(c,o,A,B){const fx=Math.sin(c.h),fz=Math.cos(c.h),dx=c.x-o.x,dz=c.z-o.z,tx=o.tx,tz=o.tz;let best=null;
+for(const[nx,nz]of[[tx,tz],[-tz,tx],[fx,fz],[fz,-fx]]){const dist=dx*nx+dz*nz,over=Math.abs(fx*nx+fz*nz)*2.3+Math.abs(fz*nx-fx*nz)*.92+Math.abs(tx*nx+tz*nz)*A+Math.abs(tx*nz-tz*nx)*B-Math.abs(dist);
+if(over<=0)return null;if(!best||over<best.d){const k=dist<0?-1:1;best={nx:nx*k,nz:nz*k,d:over}}}return best}
+// a hard hit on the free end swings the log about its rail end: once a lap, scripted
+function logSwing(L,dir){const k=(L.uz*dir.x-L.ux*dir.z)<0?-1:1;Object.assign(L,{moved:true,k:0,a:(.16+.04*Math.min(1,Math.max(0,(Math.hypot(dir.x,dir.z)*3.6-80)/70)))*k,px:L.x-L.ux*4.2,pz:L.z-L.uz*4.2,from:{y:L.m.position.y,x:L.x,z:L.z,tx:L.tx,tz:L.tz,ux:L.ux,uz:L.uz,ry:L.m.rotation.y}})}
+function logStep(dt){for(const L of TR.logs){if(L.k>=1)continue;L.k=Math.min(1,L.k+dt/.5);const e=1-(1-L.k)**3,a=L.a*e,co=Math.cos(a),si=Math.sin(a),f=L.from,turn=(x,z)=>[x*co+z*si,z*co-x*si];
+const[dx,dz]=turn(f.x-L.px,f.z-L.pz);L.x=L.px+dx;L.z=L.pz+dz;[L.tx,L.tz]=turn(f.tx,f.tz);[L.ux,L.uz]=turn(f.ux,f.uz);L.m.position.x=L.x;L.m.position.z=L.z;L.m.position.y=f.y+((L.x-f.x)*f.tx+(L.z-f.z)*f.tz)*(L.rise||0);L.m.rotation.y=f.ry+a;L.m.children[0].rotation.x=e*1.9*Math.sign(L.a);
+const q=L.car;if(q){const[hx,hz]=turn(q.h[0],q.h[1]),x=L.px+hx,z=L.pz+hz;q.c.x+=x-q.x;q.c.z+=z-q.z;q.x=x;q.z=z;q.c.vx=q.c.vy=0;if(L.k>=1)L.car=null}}}
+function traps(){avStep(1/120);logStep(1/120);pileStep(1/120);kegStep(1/120);smStep();const c=car_;
 if(TR.dark!==null&&c.i>=TR.dark&&c.i<TR.dark+12&&c.darkAt!==c.lap){c.darkAt=c.lap;c.dark=c.clock}
 if(c.air)return;
 // any of the four wheels over a pit
@@ -730,10 +741,18 @@ if(pit){if(c.clock-c.hole>.6&&Math.abs(c.vx)>6){c.sv-=1.1;c.hit=Math.max(c.hit,5
 for(const o of TR.ice){const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if((a/6.4)**2+(b/3.9)**2<1)c.ice=c.clock}
 for(const o of TR.oil){const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-dx*o.tz;if((a/5.2)**2+(b/3.6)**2<1){if(c.clock-c.oil>1.5&&Math.abs(c.vx)>7){c.r+=o.k*Math.min(1,c.vx/24)*1.8;c.dd=0;c.sl=0;c.sla=0}c.oil=c.clock}}
 for(const o of TR.props){if(o.hit)continue;const dx=o.m.position.x-c.x,dz=o.m.position.z-c.z,al=dx*fx+dz*fz,si=dz*fx-dx*fz;if(Math.abs(al)<2.7&&Math.abs(si)<o.r){const wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;o.hit=1;o.v=new THREE.Vector3(wx*.8+(Math.random()-.5)*5,2.5+Math.random()*3.5,wz*.8+(Math.random()-.5)*5);c.vx*=o.slow;c.vy*=o.slow;c.hit=Math.max(c.hit,o.slow<.9?8:3)}}
-for(const L of TR.logs){if(Math.abs(c.x-L.x)>12||Math.abs(c.z-L.z)>12)continue;const dx=c.x-L.x,dz=c.z-L.z,a=dx*L.tx+dz*L.tz,b=dz*L.tx-dx*L.tz,
-cf=fx*L.tx+fz*L.tz,cs=fz*L.tx-fx*L.tz,ea=Math.abs(cf)*2.3+Math.abs(cs)*.9+.5,eb=Math.abs(cs)*2.3+Math.abs(cf)*.82+3.95,pa=ea-Math.abs(a),pb=eb-Math.abs(b);
-if(pa>0&&pb>0){let nx,nz,d;if(pa<pb){const s=a<0?-1:1;nx=L.tx*s;nz=L.tz*s;d=pa}else{const s=b<0?-1:1;nx=-L.tz*s;nz=L.tx*s;d=pb}c.x+=nx*d;c.z+=nz*d;
-let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const vn=wx*nx+wz*nz;if(vn<0){wx-=1.1*vn*nx;wz-=1.1*vn*nz;wx*=.92;wz*=.92;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}}}}
+for(const L of TR.logs){if(Math.abs(c.x-L.x)>12||Math.abs(c.z-L.z)>12)continue;const m=logHit(c,L,.6,4.2);if(!m)continue;const{nx,nz,d}=m,fx=Math.sin(c.h),fz=Math.cos(c.h);
+c.x+=nx*d;c.z+=nz*d;let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const vn=wx*nx+wz*nz,V=Math.hypot(wx,wz);c.wood=Math.max(c.wood||0,Math.min(1,.4+V/20));
+if(vn<0){// the free half gives way and lets the car slide off it; the middle and the rail half hold the car until it reverses
+const free=(c.x-L.x)*L.ux+(c.z-L.z)*L.uz>0,hard=vn<-2&&-vn>=.5*V;
+if(hard&&vn<-4&&!(c.clock-(c.kickT??-9)<.7)){c.kickT=c.clock;c.kickA=.016+.032*Math.min(1,V/35)}
+if(free&&!L.moved&&V*3.6>80&&vn<-8){logSwing(L,{x:wx,z:wz});L.car={c,x:c.x,z:c.z,h:[c.x-L.px,c.z-L.pz]};wx=wz=0}
+else if(hard)wx=wz=0;
+else if(free){wx-=vn*nx;wz-=vn*nz;wx*=.998;wz*=.998;
+// gas with the wheel turned towards the free end scrapes the car along the log, quicker once the end has swung back
+if(!key.brk&&c.steer*(Math.cos(c.h)*L.ux-Math.sin(c.h)*L.uz)>.05){const slide=(L.moved?3:1.5)/120;c.x+=L.ux*slide;c.z+=L.uz*slide}}
+else if(V>4&&-vn<.5*V){wx-=vn*nx;wz-=vn*nz}else wx=wz=0;
+c.held=c.clock;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(vn<-.5)c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}}}
 const car=new THREE.Group();S.add(car);
 let WR=.335,curCar=0;
 const tails=[],cars=[],wheels=[],carBodies=new THREE.Group(),shadowM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});car.add(carBodies);
@@ -859,7 +878,7 @@ $('snd').onclick=()=>{SFX.on=!SFX.on;$('snd').textContent=SFX.on?'Звук: да
 $('menu').onclick=()=>{$('setup').hidden=true;botLv=0;snowPick=0;NET.leaveRace();mode=null;a0=null;$('msg').textContent='';$('start').hidden=false;garage()};
 
 const car_={s:0,x:0,z:0,h:0,vx:0,vy:0,r:0,steer:0,n:3,yy:0,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,i:5,ax:0,ay:0,lap:0,t:0,best:null,half:false,y:0};
-function reset(){repair();splat.clear();trail.length=0;if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,oil:-9,ice:-9,land:-9,bump:-9,ram:-9,told:-9,hole:-9,lake:-9,dark:-9,darkAt:-1,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
+function reset(){repair();splat.clear();trail.length=0;if(SKID){SKID.clear();TRACK.clear()}const p=P[5],q=P[8];Object.assign(car_,{dd:0,sl:0,sla:0,clock:0,same:-9,hit:0,x:p.x,z:p.z,y:p.y,h:Math.atan2(q.x-p.x,q.z-p.z),vx:0,vy:0,r:0,steer:0,n:3,yy:p.y,vz:0,air:false,susp:0,sv:0,nog:0,exitT:0,px:undefined,dmg:0,stuck:0,held:-9,kickT:-9,kickA:0,oil:-9,ice:-9,land:-9,bump:-9,ram:-9,told:-9,hole:-9,lake:-9,dark:-9,darkAt:-1,wet:-9,snow:-9,lap:0,t:0,half:false,scrape:0,scT:0,out:false,lazy:0,beta:0,delta:0,i:5,t:0,half:false});pickups.forEach(k=>k.off=0);breakables.forEach(restore)}
 function restore(b){if(!b.p0){b.p0=b.m.position.clone();b.r0=b.m.rotation.clone();return}b.m.position.copy(b.p0);b.m.rotation.copy(b.r0);b.v=null;b.hit=false}
 let TN=null;const tnorm=()=>P.map((p,i)=>{const a=P[(i+NT-1)%NT],b=P[(i+1)%NT],L=Math.hypot(b.x-a.x,b.z-a.z);return{x:(b.x-a.x)/L,z:(b.z-a.z)/L}});
 function locate(){let best=1e9,bi=car_.i;for(let i=0;i<NT;i++){const d=(P[i].x-car_.x)**2+(P[i].z-car_.z)**2;if(d<best){best=d;bi=i}}
@@ -1045,7 +1064,7 @@ if(mode){c.t+=1/120;if(c.i>200&&c.i<430)c.half=true;if(c.half&&c.i<30){if(c.best
 if(mode){traps();NET.collide()}}
 function rampWall(c){const fx=Math.sin(c.h),fz=Math.cos(c.h),dir=c.vx<0?-1:1;
 for(const k of[2.2*dir,0]){const n=scNear(c.x+fx*k,c.z+fz*k);if(n&&rampH(n)>0&&rampH(n)-(c.yy-n.y)>.85)return true}return false}
-function unstick(c,gas,dt){c.stuck=gas&&!c.air&&!(c.dmg>=100)&&Math.hypot(c.vx,c.vy)<1.4?(c.stuck||0)+dt:0;if(c.stuck<2.2)return;c.stuck=0;
+function unstick(c,gas,dt){const held=Math.abs(c.clock-(c.held??-9))<.5;/* a log that holds the car is left by reversing, not by being moved past it */c.stuck=!held&&gas&&!c.air&&!(c.dmg>=100)&&Math.hypot(c.vx,c.vy)<1.4?(c.stuck||0)+dt:0;if(c.stuck<2.2)return;c.stuck=0;
 locate();const i=(c.i+4)%NT,p=P[i],q=P[(i+3)%NT];c.i=i;c.x=p.x;c.z=p.z;c.y=c.yy=p.y;c.h=Math.atan2(q.x-p.x,q.z-p.z);c.vx=6;c.vy=0;c.r=0;c.dd=0;c.sl=0;c.sla=0;c.px=undefined;c.snow=-9;toast('Вернул на дорогу')}
 function loss(c){const d=c.dmg||0;return d<50?d*.002:d<90?.1+(d-50)*.005:.3}
 function step(dt){const c=car_,road=locate(),sn=scNear(c.x,c.z),onSc=!!sn&&sn.d<wid(sn.q,sn.s)+.5&&Math.abs(road.lat)>7.2,lk=lakeX(c.i),off=Math.abs(road.lat)>7.2+lk&&!onSc;
@@ -1195,12 +1214,14 @@ const noiseSrc=(type,f,q)=>{const s=ac.createBufferSource();s.buffer=nb;s.loop=t
 this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=500;this.eg=ac.createGain();this.eg.gain.value=0;this.lp.connect(this.eg).connect(master);
 {const dl=ac.createDelay(.5),fb=ac.createGain(),lpf=ac.createBiquadFilter(),out=this.echo=ac.createGain();dl.delayTime.value=.085;fb.gain.value=.45;lpf.type='lowpass';lpf.frequency.value=1600;out.gain.value=0;this.eg.connect(dl);dl.connect(lpf).connect(fb).connect(dl);lpf.connect(out).connect(master)}
 this.osc=[['sawtooth',1,.5],['square',.5,.35],['sawtooth',2.01,.18]].map(([t,m,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=t;g.gain.value=v;o.connect(g).connect(this.lp);o.start();return{o,m}});
-this.screech=noiseSrc('bandpass',950,7);this.brk=noiseSrc('bandpass',2600,5);this.nos=noiseSrc('lowpass',900,.7);this.wind=noiseSrc('lowpass',350,.5);this.thud=noiseSrc('lowpass',220,1);this.grind=noiseSrc('bandpass',3000,2.5);this.ring=noiseSrc('bandpass',800,14);this.rum=noiseSrc('lowpass',170,1.2);this.crunch=noiseSrc('bandpass',650,.8)},
+this.screech=noiseSrc('bandpass',950,7);this.brk=noiseSrc('bandpass',2600,5);this.nos=noiseSrc('lowpass',900,.7);this.wind=noiseSrc('lowpass',350,.5);this.thud=noiseSrc('lowpass',220,1);this.grind=noiseSrc('bandpass',3000,2.5);this.ring=noiseSrc('bandpass',800,14);this.rum=noiseSrc('lowpass',170,1.2);this.crunch=noiseSrc('bandpass',650,.8);this.wood=noiseSrc('bandpass',900,2.5)},
 rumbleNow(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,p=this.rum.g.gain;p.cancelScheduledValues(t);p.setValueAtTime(0,t);p.linearRampToValueAtTime(1.6,t+.7);p.setTargetAtTime(0,t+1.5,.6)},
 beep(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1320,t+.18);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(this.master);o.start(t);o.stop(t+.32)},
-update(c,gas){const ac=this.ac;if(!ac)return;const t=ac.currentTime;this.sc=Math.max(this.sc||0,c.scrape||0);
+update(c,gas){const ac=this.ac;if(!ac)return;const t=ac.currentTime;this.sc=Math.max(this.sc||0,c.scrape||0);this.sw=Math.max(this.sw||0,(gas||Math.abs(c.vx)>1)&&c.wood||0);
 if(!(c.hit>0)&&t-(this.last||0)<.066)return;this.last=t;const set=(p,v,k=.05)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,k)};
-set(this.echo.gain,c.i>TU.a&&c.i<TU.b?1.3:0,.1);set(this.grind.g.gain,this.sc*.5,.03);set(this.ring.g.gain,this.sc*.35,.03);set(this.grind.fl.frequency,2200+Math.random()*1800,.02);set(this.ring.fl.frequency,650+Math.random()*350,.02);this.sc=0;const wt=c.clock-c.wet<.15&&Math.abs(c.vx)>2;set(this.crunch.fl.frequency,wt?1900:650,.05);set(this.crunch.g.gain,wt?Math.min(1.1,.3+Math.abs(c.vx)*.06)*(.7+Math.random()*.5):c.clock-c.snow<.15?Math.min(.8,.15+Math.abs(c.vx)*.07)*(.6+Math.random()*.6):0,.04);
+set(this.echo.gain,c.i>TU.a&&c.i<TU.b?1.3:0,.1);set(this.grind.g.gain,this.sc*.5+this.sw*.12,.03);
+// wood splintering against the bodywork: uneven cracks
+set(this.wood.g.gain,this.sw*(Math.random()<.4?1.3:.25),.012);set(this.wood.fl.frequency,450+Math.random()*1500,.01);this.sw=0;set(this.ring.g.gain,this.sc*.35,.03);set(this.grind.fl.frequency,2200+Math.random()*1800,.02);set(this.ring.fl.frequency,650+Math.random()*350,.02);this.sc=0;const wt=c.clock-c.wet<.15&&Math.abs(c.vx)>2;set(this.crunch.fl.frequency,wt?1900:650,.05);set(this.crunch.g.gain,wt?Math.min(1.1,.3+Math.abs(c.vx)*.06)*(.7+Math.random()*.5):c.clock-c.snow<.15?Math.min(.8,.15+Math.abs(c.vx)*.07)*(.6+Math.random()*.6):0,.04);
 set(this.master.gain,this.on&&mode?.5*VOICE.duck():0);const v=Math.abs(c.vx),G_=[0,13,24,36,49,63,80,110];let i=0;while(i<6&&v>G_[i+1])i++;
 const rpm=.25+.75*Math.min(1,(v-G_[i]*.55)/(G_[i+1]-G_[i]*.55));const f=38+Math.max(0,rpm)*105+(c.dd&&gas?18:0);
 this.osc.forEach(o=>set(o.o.frequency,f*o.m,.04));set(this.lp.frequency,260+rpm*1100+(gas?500:0));set(this.eg.gain,.13+(gas?.1:0)+rpm*.05);
@@ -1225,6 +1246,7 @@ const wh=[[1.35,.8],[1.35,-.8],[-1.35,.8],[-1.35,-.8]],fw=Math.sin(HD),rw=Math.c
 wh.forEach(([u,v],k)=>{const hit=!c.air&&c.i>LAKE.a&&c.i<LAKE.b&&inPit(X+fw*u+rw*v,Z+rw*u-fw*v);sinkW[k]+=((hit?1:0)-sinkW[k])*Math.min(1,dt*(hit?18:11))});
 const sunk=(sinkW[0]+sinkW[1]+sinkW[2]+sinkW[3])/4,inW=!c.air&&c.clock-c.wet<.12;dip+=((inW?(sunk>.01?0:.3):0)-dip)*Math.min(1,dt*9);car.position.set(X,Y+.06-dip-sunk*.3,Z);waterTex.offset.y=(waterTex.offset.y+dt*.12)%1;riverTex.offset.x=(riverTex.offset.x+dt*.012)%1;blink[0].size=c.clock%1.2<.6?1.25:.8;blink[1].size=c.clock%1.2<.6?.8:1.25;
 if(inW&&v>2){splT+=dt*(12+v*1.6);const fx=Math.sin(HD),fz=Math.cos(HD),wx=fx*c.vx,wz=fz*c.vx;while(splT>1){splT--;for(const sd of[-1,1]){spray(X+fz*sd*.95+fx*.9,Y+.1,Z-fx*sd*.95+fz*.9,wx*.55+fz*sd*(2+v*.12),wz*.55-fx*sd*(2+v*.12),1)}}}const pt=v>5?Math.atan2(c.vz*(c.vx<0?-1:1),v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG+(sinkW[0]+sinkW[1]-sinkW[2]-sinkW[3])*.055,HD+tail_,-(sinkW[0]+sinkW[2]-sinkW[1]-sinkW[3])*.085);shell.position.y=c.susp;
+{const u=c.clock-(c.kickT??-9);if(u>=0&&u<.46){const a=c.kickA*(u<.3?Math.sin(Math.PI*u/.3):.25*Math.sin(Math.PI*(u-.3)/.16));car.rotation.x+=a;car.position.y+=Math.sin(a)*1.35}} // the tail hops on a log hit, front wheels stay down
 roll+=(Math.max(-.11,Math.min(.11,c.ay*.0065))-roll)*Math.min(1,dt*9);pitch+=(Math.max(-.06,Math.min(.06,-c.ax*.0045))-pitch)*Math.min(1,dt*9);
 shell.rotation.set(pitch,0,roll);
 wheels.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.y=i<2?c.delta:0;w.rotation.x+=c.vx/WR*dt});
@@ -1246,7 +1268,7 @@ sky.position.copy(cam);U.at.value=c.clock;
 for(const t of treeLod){const d=t.b.distanceToPoint(cam),far=t.m.geometry===t.lo;if(far?d<120:d>135)t.m.geometry=far?t.hi:t.lo}
 LD.copy(U.sd.value);LD.y=Math.max(LD.y,.75*Math.hypot(LD.x,LD.z));LD.normalize();sun.target.position.copy(car.position);sun.position.copy(car.position).addScaledVector(LD,40);
 {const k=c.clock-c.dark;blackout(k>=0&&(k<.09||(k>.18&&k<1.25))&&c.i<TU.b-3)}
-effects(c,dt,X,Y,Z);damage(c,dt,X,Y,Z,HD);SFX.update(c,mode&&((key.nos&&c.n>0)||(mode==='btn'&&!kbd?!key.brk:key.gas)));c.scrape=0;
+effects(c,dt,X,Y,Z);damage(c,dt,X,Y,Z,HD);SFX.update(c,mode&&((key.nos&&c.n>0)||(mode==='btn'&&!kbd?!key.brk:key.gas)));c.scrape=0;c.wood=0;
 for(const k of pickups){k.m.visible=c.clock>=k.off;k.m.rotation.y+=dt*2.2}
 for(const b of TR.props)if(b.v){b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;b.m.rotation.z+=dt*3.5;if(b.m.position.y<b.floor&&b.v.y<0){b.m.position.y=b.floor;b.v=null}}
 for(const b of breakables)if(b.v){b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;b.m.rotation.z+=dt*3.5;if(b.m.position.y<b.floor&&b.v.y<0){b.m.position.y=b.floor;b.v=null}}
