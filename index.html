@@ -141,6 +141,27 @@ const at=t=>{const w=(t%1+1)%1,i=w*NT;if(i<OLD){const[x,z]=plan_(i);return new T
 const P=[];for(let i=0;i<NT;i++)P.push(at(i/NT));
 const SW=4.6;
 const BRG={a:300,b:342,c:321},TU={a:108,b:180};
+// lights out in the tunnel darkens only what is inside it. The reach is wider than the tube
+// because the ground and the mountain are lit at their corners, which lie far outside the walls (where nothing is seen from within). An ambient light nobody else uses carries the switch (its red channel),
+// and the lighting shaders turn sun, sky and reflections down for points within the tube; headlights are left alone.
+const dusk=new THREE.AmbientLight(0x000000,1);S.add(dusk);
+{const C_=THREE.ShaderChunk,n=v=>v.toFixed(2),pts=[];for(let i=TU.a;i<=TU.b;i+=6)pts.push(P[i]);const A=pts[0],Z=pts[pts.length-1],way=(p,q)=>{const l=Math.hypot(q.x-p.x,q.z-p.z);return`vec2(${((q.x-p.x)/l).toFixed(4)},${((q.z-p.z)/l).toFixed(4)})`};
+let f=`\nfloat duskAt(vec3 w){if(ambientLightColor.r<=0.)return 0.;if(dot(w.xz-vec2(${n(A.x)},${n(A.z)}),${way(A,pts[1])})<0.||dot(w.xz-vec2(${n(Z.x)},${n(Z.z)}),${way(pts[pts.length-2],Z)})>0.)return 0.;\n`;
+for(let k=1;k<pts.length;k++){const p=pts[k-1],q=pts[k];f+=`{vec3 a=vec3(${n(p.x)},${n(p.y)},${n(p.z)}),e=vec3(${n(q.x-p.x)},${n(q.y-p.y)},${n(q.z-p.z)});float t=clamp(dot(w.xz-a.xz,e.xz)/dot(e.xz,e.xz),0.,1.);vec3 d=w-a-e*t;if(dot(d.xz,d.xz)<2500.)return ambientLightColor.r;}\n`}
+C_.lights_pars_begin+=f+'return 0.;}\n';
+const patch=(name,a,b)=>{if(!C_[name].includes(a))console.error('dusk patch missed',name,a);C_[name]=C_[name].split(a).join(b)};
+const F='lights_fragment_begin',V='lights_lambert_vertex';
+// the switch light itself must light nothing
+patch(F,'getAmbientLightIrradiance( ambientLightColor )','vec3( 0.0 )');patch(V,'getAmbientLightIrradiance( ambientLightColor )','vec3( 0.0 )');
+patch(F,'IncidentLight directLight;','IncidentLight directLight;\nfloat dk=duskAt((vec4(geometry.position-viewMatrix[3].xyz,0.)*viewMatrix).xyz);');
+patch(F,'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\ndirectLight.color*=1.-.975*dk;');
+patch(F,'getHemisphereLightIrradiance( hemisphereLights[ i ], geometry );','getHemisphereLightIrradiance( hemisphereLights[ i ], geometry )*(1.-.95*dk);');
+patch('lights_fragment_maps','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel );','iblIrradiance += getLightProbeIndirectIrradiance( geometry, maxMipLevel )*(1.-.92*dk);');
+patch('lights_fragment_maps','radiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel );','radiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.normal, material.specularRoughness, maxMipLevel )*(1.-.9*dk);');
+patch('lights_fragment_maps','clearcoatRadiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.clearcoatNormal, material.clearcoatRoughness, maxMipLevel );','clearcoatRadiance += getLightProbeIndirectRadiance( geometry.viewDir, geometry.clearcoatNormal, material.clearcoatRoughness, maxMipLevel )*(1.-.9*dk);');
+patch(V,'IncidentLight directLight;','IncidentLight directLight;\nfloat dk=duskAt((vec4(mvPosition.xyz-viewMatrix[3].xyz,0.)*viewMatrix).xyz);');
+patch(V,'getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLights[ i ], geometry, directLight );\ndirectLight.color*=1.-.975*dk;');
+for(const g of['geometry','backGeometry'])patch(V,`getHemisphereLightIrradiance( hemisphereLights[ i ], ${g} );`,`getHemisphereLightIrradiance( hemisphereLights[ i ], ${g} )*(1.-.95*dk);`)}
 const LAKE={a:204,b:250},iceX=i=>i<=LAKE.a||i>=LAKE.b?0:7*THREE.MathUtils.smoothstep(Math.min(i-LAKE.a,LAKE.b-i),0,10),
 // extra half width of the road: the lake, and the two hairpins that are meant to be drifted through
 hairX=i=>{if(i<=OLD)return 0;const d=(i-OLD)/SERP.M*SERP.len,m=THREE.MathUtils.smoothstep;let w=0;for(const[a,b]of SERP.turns)w=Math.max(w,m(d,a-22,a+6)*(1-m(d,b-6,b+22)));return 3*w},lakeX=i=>iceX(i)+hairX(i);
@@ -188,6 +209,8 @@ const tcol=(x,y,z)=>{const c=grass.clone().lerp(dry,noise(x/40,z/40));c.lerp(roc
 const NC=8,CN=GN/NC,mtTint={value:new THREE.Vector3(1,1,1)},mtTh={value:.3},mtTw={value:.02},mtOn={value:1},mtS=[];
 // distant rock and ice: rock shows only on the steepest faces and ridges, the rest is snow
 tmat.extensions={derivatives:true};tmat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{th:mtTh,tw:mtTw,mt:mtTint,on:mtOn,nzT:{value:NZT}});
+// the far-rock paint is drawn without the lights, so it is told about the dark separately
+sh.fragmentShader=sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\ngl_FragColor.rgb*=mix(1.,.04,duskAt(vSn));');
 sh.vertexShader='attribute float rid;varying vec3 vSn,vNw;varying float vRid;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;vNw=normal;vRid=rid;');
 sh.fragmentShader='uniform float th,tw,on;uniform vec3 mt;varying vec3 vSn,vNw;varying float vRid;\n'+NOISE_GLSL+sh.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
 float sf=on*smoothstep(250.,420.,length(vSn.xz));if(sf>0.)sf*=smoothstep(10.,48.,vSn.y+22.*vn(vec3(vSn.xz*.03,0.))-11.);
@@ -721,7 +744,7 @@ for(let k=0;k<2;k++){const b=TR.props[14+n*2+k],side=(l>0?-1:1)*(k?-1:1),lift=.4
 TR.ice.forEach(o=>{const i=spot(),l=(r()*2-1)*2.4;put(o,i,l,.045)});
 snowmen.forEach(o=>{const i=spot(clear),a=roadAt(i,(r()<.5?-1:1)*(.8+r()*3.6));o.i=i;o.out=false;o.m.visible=true;o.m.position.set(a.x,a.y,a.z);o.m.rotation.y=a.yaw+Math.PI;Object.assign(o,{x:a.x,z:a.z,y:a.y})})}
 layTraps(0);
-function blackout(on){if(on===dimmed)return;dimmed=on;const si=NOW.si,hi=NOW.hi;tunnelM.color.setScalar(on?.035:1);sun.intensity=on?.05:si;hemi.intensity=on?.06:hi;road.envMapIntensity=on?.04:.7;lamps.forEach(l=>l.intensity=on?2.6:NOW.lamp)}
+function blackout(on){if(on===dimmed)return;dimmed=on;tunnelM.color.setScalar(on?.035:1);dusk.color.setScalar(on?1:0);lamps.forEach(l=>l.intensity=on?2.6:NOW.lamp)}
 // the car as a turned rectangle against a log lying as a turned rectangle: how deep and which way out, or null when they do not touch.
 // (tx,tz) points through the log's thickness (half A), the other axis runs along it (half B)
 function logHit(c,o,A,B){const fx=Math.sin(c.h),fz=Math.cos(c.h),dx=c.x-o.x,dz=c.z-o.z,tx=o.tx,tz=o.tz;let best=null;
@@ -828,12 +851,12 @@ LOOKS.evening=mixLook(LOOKS.sunset,LOOKS.night,.45);LOOKS.evening.sd.copy(LOOKS.
 var NOW=LOOKS.sunset;
 function applyLook(o){NOW=o;U.top.value.copy(o.t);U.hor.value.copy(o.h);U.sc.value.copy(o.sc);U.sd.value.copy(o.sd);U.st.value=o.st;U.au.value=o.au;
 sun.color.copy(o.sc);hemi.color.copy(o.hs);hemi.groundColor.copy(o.hg);S.fog.color.copy(o.h);
-if(!dimmed){sun.intensity=o.si;hemi.intensity=o.hi;lamps.forEach(l=>l.intensity=o.lamp)}
+sun.intensity=o.si;hemi.intensity=o.hi;if(!dimmed)lamps.forEach(l=>l.intensity=o.lamp)
 for(const m of treeMats)m.color.setRGB(...(m.userData.tint?o.tree:o.tint));tails.forEach(m=>m.emissiveIntensity=o.tail);mtTint.value.set(...o.mt);
 const hx=o.sd.x,hz=o.sd.z,hl=Math.hypot(hx,hz)||1;shU.d.value.set(-hx/hl,-hz/hl);shU.l.value=o.len;if(shU.m)shU.m.opacity=o.shade}
 let envScene=null;
 function newEnv(){if(!envScene){envScene=new THREE.Scene();envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50,32,16),skyMat))}const old=env;env=pm.fromScene(envScene);S.environment=env.texture;if(old)old.dispose()}
-function mood(i){moodI=i;dimmed=false;if(tunnelM)tunnelM.color.setScalar(1);road.envMapIntensity=.7;applyLook(LOOKS[['day','sunset','night'][i]]);newEnv()}
+function mood(i){moodI=i;dimmed=false;dusk.color.setScalar(0);if(tunnelM)tunnelM.color.setScalar(1);road.envMapIntensity=.7;applyLook(LOOKS[['day','sunset','night'][i]]);newEnv()}
 // automatic time: every lap of the leader moves on to the next hour, over ten seconds
 const HOURS=['sunset','evening','night'],PICK=['auto','day','sunset','night'],PICKNAME=['авто','день','закат','ночь'];
 const botDir=new THREE.Vector3();var snowPick=0;let tPick=0,tHour=0,tFrom=null,tK=1,tStep=0,tEnv=0,fLap=0,fHalf=false;
