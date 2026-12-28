@@ -981,11 +981,11 @@ stop(){this.bot=null;this.racing=this.done=this.hold=false;this.other=null;this.
 leaveRace(){if(this.racing)this.send({t:'left'});this.stop()},
 async startBot(m){if(this.botWait)return;this.botWait=true;const lv=botLv;let kind=1-curCar;$('msg').textContent='Бот выбирает машину…';try{await ensureCar(kind)}catch(e){}this.botWait=false;if(this.conn||mode)return;if(!cars[kind])kind=curCar;
 this.stop();$('msg').textContent='';begin(m);const side=-3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
-this.bot=makeBot(lv,TR.seed,5,-3);this.makeGhost(kind);const b=this.bot;this.ghost.position.set(b.x,b.y+.06,b.z);this.ghost.rotation.set(0,b.h,0,'YXZ');this.other={x:b.x,z:b.z,y:b.y,h:b.h,vx:0,vz:0,p:5,st:0,at:performance.now()};
+this.bot=makeBot(lv,TR.seed,5,-3);this.makeGhost(kind);const b=this.bot;{const e=EXH[kind];b.flames=[];for(let i=0;i<2;i++)for(let k=0;k<3;k++){const s=new THREE.Sprite(k<2?flameM:fireM),sz=k===0?.2:k===1?.28:.22;s.position.set(e[0]*(i?1:-1),e[1],e[2]-.12-k*.26);s.scale.set(sz,sz,1);s.visible=false;this.ghost.add(s);b.flames.push({s,sz})}}this.ghost.position.set(b.x,b.y+.06,b.z);this.ghost.rotation.set(0,b.h,0,'YXZ');this.other={x:b.x,z:b.z,y:b.y,h:b.h,vx:0,vz:0,p:5,st:0,at:performance.now()};
 this.mineDrops=[];this.waiting=[];this.seen_=new Set();this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+4500},
 botFrame(dt,X,Z){const b=this.bot,g=this.ghost;if(!this.hold&&dt>0){const dx=b.x-X,dz=b.z-Z,d=Math.hypot(dx,dz);C.getWorldDirection(botDir);b.step(dt,this.prog(),d>130||(d>40&&dx*botDir.x+dz*botDir.z<0));
 if(b.done&&!this.friend){this.friend={time:b.laps.reduce((a,t)=>a+t,0),best:Math.min(...b.laps)};this.table();if(this.racing)toast('Бот финишировал')}}
-g.position.set(b.x,b.y+.06,b.z);g.rotation.set(b.pitch,b.h,0,'YXZ');Object.assign(this.other,{x:b.x,z:b.z,y:b.y,h:b.h,vx:b.vx,vz:b.vz_,p:b.prog(),st:b.steer,at:performance.now()})},
+g.position.set(b.x,b.y+.06,b.z);g.rotation.set(b.pitch,b.h,0,'YXZ');{const on=b.boost>0&&b.n>0&&!this.hold;for(const f of b.flames){f.s.visible=on;if(on){const k=f.sz*(.75+Math.random()*.5);f.s.scale.set(k,k,1)}}}Object.assign(this.other,{x:b.x,z:b.z,y:b.y,h:b.h,vx:b.vx,vz:b.vz_,p:b.prog(),st:b.steer,at:performance.now()})},
 hud(){if(!this.ghost||!this.other)return;const n=this.friend?2:this.prog()>=this.other.p+Math.hypot(this.other.vx,this.other.vz)*(this.bot?0:this.rtt/2+33)/2700?1:2;$('place').textContent=this.done?'':n+' место · круг '+Math.min(3,this.laps.length+1)+' из 3'}};
 $('netb').onclick=()=>{$('netp').hidden=false;if(!NET.room)NET.say('Один создаёт комнату, второй вводит код.');NET.view()};
 $('lbtn').onclick=()=>$('m_btn').onclick();$('ltilt').onclick=()=>$('m_tilt').onclick();$('nleave').onclick=()=>{NET.close();NET.say('Один создаёт комнату, второй вводит код.')};
@@ -1280,9 +1280,9 @@ if(next!==PR&&!devOn){wantPR=next;slow=good=0}fr=ft=0}}
 requestAnimationFrame(frame)}
 // ---- computer opponent: drives the ghost car along a racing line, with its own habits and mistakes ----
 const BOTLV=[null,
-{name:'лёгкий',grip:.80,power:.93,top:.86,miss:.30,trap:.20,cut:.03,err:.12},
-{name:'средний',grip:1.08,power:1.08,top:.97,miss:.15,trap:.50,cut:.09,err:.08},
-{name:'сложный',grip:1.35,power:1.2,top:1.05,miss:.05,trap:.80,cut:.20,err:.04}];
+{name:'лёгкий',grip:.80,power:.93,top:.86,grab:.40,aim:2.2,burn:.35,room:0,see:8,trap:.20,cut:.03,err:.12},
+{name:'средний',grip:1.08,power:1.08,top:.97,grab:.70,aim:1.0,burn:.7,room:4,see:16,trap:.50,cut:.09,err:.08},
+{name:'сложный',grip:1.35,power:1.2,top:1.05,grab:.98,aim:0,burn:.95,room:4,see:22,trap:.80,cut:.20,err:.04}];
 let botLv=0,BOTLINE=null;
 function botLine(){if(BOTLINE)return BOTLINE;const off=new Float32Array(NT),K=4;
 for(let it=0;it<160;it++)for(let i=0;i<NT;i++){const a=roadAt((i+NT-K)%NT,off[(i+NT-K)%NT]),b=roadAt((i+K)%NT,off[(i+K)%NT]),p=roadAt(i,off[i]);
@@ -1293,10 +1293,10 @@ const a=roadAt((i+NT-K)%NT,off[(i+NT-K)%NT]),b=roadAt(i,off[i]),c=roadAt((i+K)%N
 cr=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);rad[i]=Math.abs(cr)<1e-3?1e4:Math.min(1e4,ab*bc*ca/(2*Math.abs(cr)))*Math.sign(cr)}
 return BOTLINE={off,seg,rad}}
 function makeBot(lv,seed,u,lat){const L=BOTLV[lv],T=botLine(),rnd=rng(seed*13+lv),vmax=new Float32Array(NT),brake=8*L.grip+2.5;
-for(let i=0;i<NT;i++)vmax[i]=Math.min(68*L.top,Math.sqrt(13*L.grip*Math.abs(T.rad[i])));
+for(let i=0;i<NT;i++)vmax[i]=Math.min(100,Math.sqrt(13*L.grip*Math.abs(T.rad[i])));
 for(let k=0;k<2;k++)for(let i=NT-1;i>=0;i--)vmax[i]=Math.min(vmax[i],Math.sqrt(vmax[(i+1)%NT]**2+2*brake*T.seg[i]));
 return{L,u,lat,v:0,lap:0,time:0,lapT:0,laps:[],done:false,y:roadAt(u|0,lat).y,vz:0,air:false,h:roadAt(u|0,lat).yaw,slip:0,spin:0,dmg:0,ram:-9,slow:-9,stuck:0,band:1,form:1,formT:0,
-sc:null,ss:0,steer:0,shove:0,ox:0,oz:0,x:roadAt(u|0,lat).x,z:roadAt(u|0,lat).z,vx:0,vz_:0,pitch:0,seen:new Map(),touched:new Map(),tl:0,
+sc:null,ss:0,steer:0,n:3,boost:0,think:2,shove:0,ox:0,oz:0,x:roadAt(u|0,lat).x,z:roadAt(u|0,lat).z,vx:0,vz_:0,pitch:0,seen:new Map(),touched:new Map(),tl:0,
 // one decision per thing per lap: did it notice the obstacle, does it want to set off a trap
 roll(o,kind){const k=kind+this.lap;let m=this.seen.get(o);if(!m)this.seen.set(o,m={});if(!(k in m))m[k]=rnd();return m[k]},
 hitOnce(o){if(this.touched.get(o)===this.lap)return false;this.touched.set(o,this.lap);return true},
@@ -1316,11 +1316,19 @@ step(dt,me,hidden){this.time+=dt;const T=botLine(),i=(this.u|0)%NT,gap=(this.pro
 let band=1;if(hidden&&gap>140)band=Math.max(.80,1-(gap-140)/1500);else if(hidden&&gap<-110)band=Math.min(1.07,1+(-gap-110)/2500);this.band+=(band-this.band)*Math.min(1,dt*.5);
 this.formT-=dt;if(this.formT<0){this.formT=3+rnd()*5;this.form=1+(rnd()-.55)*this.L.err}
 const look=Math.round((this.v*.25+4)/2.4),slick=this.time-this.slow<1.5?.75:1;
-let vt=Math.min(this.v<30?vmaxAt(i+1):vmaxAt(i+2),68*this.L.top)*this.form*this.band*slick*(1-this.dmg*.002);if(this.done)vt=Math.min(vt,22);if(this.sc)vt=Math.min(vt,34*this.L.top*this.band);
+// nitro: looks for a straight long enough, keeps it when far ahead
+if(this.boost>0){this.boost-=dt;this.n=Math.max(0,this.n-dt/2.6)}
+this.think-=dt;if(this.boost<=0&&this.think<0){this.think=.4+rnd()*.5;if(this.n>.2&&!this.sc&&!this.done&&!this.air&&rnd()<this.L.burn*(gap<20?1:gap<90?.6:.12)){let clear=1e9;for(let k=2;k<=this.L.see;k+=2)clear=Math.min(clear,vmaxAt(i+k));if(clear>this.v+this.L.room)this.boost=Math.min(1+rnd()*1.6,this.n*2.6)}}
+if(this.done||this.sc)this.boost=0;const on=this.boost>0&&this.n>0,corner=(this.v<30?vmaxAt(i+1):vmaxAt(i+2))*this.form,cap=on?96:68*this.L.top;
+let vt=Math.min(corner,cap)*this.band*slick*(1-this.dmg*.002);if(this.done)vt=Math.min(vt,22);if(this.sc)vt=Math.min(vt,34*this.L.top*this.band);
 function vmaxAt(k){return vmax[((k%NT)+NT)%NT]}
-if(this.v<vt){const F=(Math.min(9800,270000/Math.max(this.v,8))-.42*this.v*this.v-14*this.v)/M_;this.v=Math.min(vt,this.v+Math.max(0,F)*this.L.power*Math.min(1.03,this.band)*dt)}else this.v=Math.max(vt,this.v-(brake+2)*dt);
+if(this.v<vt){const F=(Math.min(9800,270000/Math.max(this.v,8))*(on?1.4:1)+(on?5200:0)-.42*this.v*this.v-14*this.v)/M_;this.v=Math.min(vt,this.v+Math.max(0,F)*this.L.power*Math.min(1.03,this.band)*dt)}else{const bend=corner<this.v||this.done||this.sc||this.time-this.slow<1.5;this.v=Math.max(vt,this.v-(bend?brake+2:(.42*this.v*this.v+14*this.v)/M_)*dt)}if(corner<this.v-6)this.boost=0;
 let want=T.off[(i+look)%NT];
 if(!this.sc){const ahead=this.v*1.5+14,behind=-gap;
+if(this.n<=2.95&&!this.done){let best=1e9;for(const c of pickups){if(car_.clock<c.off)continue;const dx=c.x-this.x,dz=c.z-this.z;if(dx*dx+dz*dz>90*90)continue;let j=i,bd=1e9;for(let k=-2;k<=36;k++){const p=P[(i+k+NT)%NT],d=(p.x-c.x)**2+(p.z-c.z)**2;if(d<bd){bd=d;j=(i+k+NT)%NT}}
+const r=roadAt(j,0),cl=(c.z-r.z)*r.tx-(c.x-r.x)*r.tz,d=((j-this.u+NT*1.5)%NT-NT/2)*2.4;
+if(Math.abs(cl)>6.6+lakeX(j))continue;if(Math.hypot(dx,dz)<2.8&&!this.air){this.n=Math.min(3,this.n+1);c.off=car_.clock+20;continue}
+if(d>0&&d<70&&d<best){best=d;if(this.roll(c,'n')<this.L.grab)want=cl+(this.roll(c,'a')-.5)*2*this.L.aim;else if(Math.abs(want-cl)<3.4)want=cl>0?cl-3.6:cl+3.6}}}
 for(const q of this.obstacles()){const dx=q.x-this.x,dz=q.z-this.z;if(dx*dx+dz*dz>(ahead+8)**2)continue;const a=roadAt(i,0),al=dx*a.tx+dz*a.tz;
 // lateral place of the thing, measured where it stands
 let j=i,best=1e9;for(let k=-3;k<=34;k++){const p=P[(i+k+NT)%NT],d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<best){best=d;j=(i+k+NT)%NT}}
