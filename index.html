@@ -766,16 +766,17 @@ for(const o of TR.oil){const dx=c.x-o.x,dz=c.z-o.z,a=dx*o.tx+dz*o.tz,b=dz*o.tx-d
 for(const o of TR.props){if(o.hit)continue;const dx=o.m.position.x-c.x,dz=o.m.position.z-c.z,al=dx*fx+dz*fz,si=dz*fx-dx*fz;if(Math.abs(al)<2.7&&Math.abs(si)<o.r){const wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;o.hit=1;o.v=new THREE.Vector3(wx*.8+(Math.random()-.5)*5,2.5+Math.random()*3.5,wz*.8+(Math.random()-.5)*5);c.vx*=o.slow;c.vy*=o.slow;c.hit=Math.max(c.hit,o.slow<.9?8:3)}}
 for(const L of TR.logs){if(Math.abs(c.x-L.x)>12||Math.abs(c.z-L.z)>12)continue;const m=logHit(c,L,.6,4.2);if(!m)continue;const{nx,nz,d}=m,fx=Math.sin(c.h),fz=Math.cos(c.h);
 c.x+=nx*d;c.z+=nz*d;let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const vn=wx*nx+wz*nz,V=Math.hypot(wx,wz);c.wood=Math.max(c.wood||0,Math.min(1,.4+V/20));
-if(vn<0){// the free half gives way and lets the car slide off it; the middle and the rail half hold the car until it reverses
+let creep=0;if(vn<0){// the free half gives way and lets the car slide off it; the middle and the rail half hold the car until it reverses
 const free=(c.x-L.x)*L.ux+(c.z-L.z)*L.uz>0,hard=vn<-2&&-vn>=.5*V;
 if(hard&&vn<-4&&!(c.clock-(c.kickT??-9)<.7)){c.kickT=c.clock;c.kickA=.016+.032*Math.min(1,V/35)}
 if(free&&!L.moved&&V*3.6>80&&vn<-8){logSwing(L,{x:wx,z:wz});L.car={c,x:c.x,z:c.z,h:[c.x-L.px,c.z-L.pz]};wx=wz=0}
 else if(hard)wx=wz=0;
 else if(free){wx-=vn*nx;wz-=vn*nz;wx*=.998;wz*=.998;
-// gas with the wheel turned towards the free end scrapes the car along the log, quicker once the end has swung back
-if(!key.brk&&c.steer*(Math.cos(c.h)*L.ux-Math.sin(c.h)*L.uz)>.05){const slide=(L.moved?3:1.5)/120;c.x+=L.ux*slide;c.z+=L.uz*slide}}
+// gas with the wheel turned towards the free end: the nose swings that way first, pivoting on the rear axle, and the car crawls along the log; quicker once the end has swung back
+const side=Math.cos(c.h)*L.ux-Math.sin(c.h)*L.uz;if((mode==='tilt'||kbd?key.gas:!key.brk)&&!key.brk&&V<4&&c.steer*side>.05){creep=1.9;
+if(fx*L.ux+fz*L.uz<.85){const turn=Math.sign(side)*Math.min(1,Math.abs(c.steer))*(L.moved?1.6:1.1)/120,rx=c.x-fx*1.35,rz=c.z-fz*1.35;c.h+=turn;c.x=rx+Math.sin(c.h)*1.35;c.z=rz+Math.cos(c.h)*1.35}}}
 else if(V>4&&-vn<.5*V){wx-=vn*nx;wz-=vn*nz}else wx=wz=0;
-c.held=c.clock;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(vn<-.5)c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}}}
+c.held=c.clock;const hx=Math.sin(c.h),hz=Math.cos(c.h);c.vx=hx*wx+hz*wz;c.vy=hz*wx-hx*wz;if(creep){c.vx=Math.max(c.vx,creep);c.vy=0;c.r=0}if(vn<(creep?-2.5:-.5))c.hit=Math.max(c.hit,-vn);c.dd=0;c.sl=0;c.sla=0}}}
 const car=new THREE.Group();S.add(car);
 let WR=.335,curCar=0;
 const tails=[],cars=[],wheels=[],carBodies=new THREE.Group(),shadowM=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});car.add(carBodies);
