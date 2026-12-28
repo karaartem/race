@@ -41,7 +41,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 #paints button.on{border-color:#4cc9ff;box-shadow:0 0 0 2px #4cc9ff}
 </style></head><body class="garage">
 <div id="app">
-<canvas id="map" width="200" height="200"></canvas><div id="timer">0:00.0</div><div id="frost" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 35%,rgba(235,244,255,.55) 70%,#fff 100%)"></div><div id="dmg" style="position:absolute;right:16px;top:52px;font:600 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="count"></div><div id="place"></div><div id="netp" class="box" hidden><b>Игра с другом</b><div id="njoinbox"><button id="nhost">Создать комнату</button><input id="ncode" type="tel" inputmode="numeric" maxlength="4" placeholder="Код друга"><button id="njoin">Войти</button></div><div id="nroom" hidden></div><p id="nstat"></p><p id="nsrv"></p><div id="nlobby" hidden><p id="nme"></p><p id="nfr"></p><div><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><div><button id="lbtn">Начать: кнопки</button><button id="ltilt">Начать: наклон</button></div><p id="lmsg"></p></div><div><button id="nleave" hidden>Отключиться</button><button id="nclose">Закрыть</button></div></div><div id="res" class="box" hidden><b>Финиш</b><table id="rtab"></table><button id="rback">В гараж</button></div>
+<canvas id="map" width="200" height="200"></canvas><div id="timer">0:00.0</div><div id="frost" style="position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 35%,rgba(235,244,255,.55) 70%,#fff 100%)"></div><div id="dmg" style="position:absolute;right:16px;top:52px;font:600 13px system-ui;text-shadow:0 1px 3px #000;pointer-events:none"></div><div id="count"></div><div id="place"></div><div id="netp" class="box" hidden><b>Игра с другом</b><div id="njoinbox"><button id="nhost">Создать комнату</button><input id="ncode" type="tel" inputmode="numeric" maxlength="4" placeholder="Код друга"><button id="njoin">Войти</button></div><div id="nroom" hidden></div><p id="nstat"></p><p id="nsrv"></p><div id="nlobby" hidden><p id="nme"></p><p id="nfr"></p><div><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button><button data-car="2">Dodge Challenger</button></div><div><button id="lbtn">Начать: кнопки</button><button id="ltilt">Начать: наклон</button></div><p id="lmsg"></p></div><div><button id="nleave" hidden>Отключиться</button><button id="nclose">Закрыть</button></div></div><div id="res" class="box" hidden><b>Финиш</b><table id="rtab"></table><button id="rback">В гараж</button></div>
 <div id="toast" style="position:absolute;top:58px;left:0;right:0;text-align:center;font-weight:700;text-shadow:0 1px 4px #000;pointer-events:none;opacity:0;transition:opacity .3s"></div><div id="fps"></div>
 <div id="top"><button id="cam">Камера</button><button id="time">Время: авто</button><button id="full">На весь экран</button><button id="snd">Звук: да</button><button id="menu">Меню</button><button id="mic" aria-label="Микрофон" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg></button></div>
 <div id="dash"><b id="spd">0</b> км/ч<div id="nwrap"><div id="nbar"></div></div></div>
@@ -49,7 +49,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="peds"><button class="pad" id="k_drift" aria-label="Ручник"><svg viewBox="0 0 48 36" width="46" height="35" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto;pointer-events:none"><path d="M5 32h30" stroke-width="3"/><path d="M9 32q2-9 10-9t10 9" stroke-width="2.5"/><path d="M19 27L30 14" stroke-width="4"/><path d="M29 15L39 5" stroke-width="8"/><path d="M42 3l2-2" stroke-width="3"/></svg></button><button class="pad" id="k_nos">Нитро</button><button class="pad" id="k_brk">Тормоз</button><button class="pad" id="k_gas">Газ</button></div>
 <div id="tip" hidden role="status">Этот браузер не даёт игре развернуться на весь экран.</div>
 <div id="report" hidden><textarea id="rtext" readonly></textarea><div><button id="rcopy">Скопировать</button><button id="rclose">Закрыть</button></div></div>
-<div id="start"><div id="shead"><h1>Горная трасса</h1><div id="cars"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><div id="paints"></div></div>
+<div id="start"><div id="shead"><h1>Горная трасса</h1><div id="cars"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button><button data-car="2">Dodge Challenger</button></div><div id="paints"></div></div>
 <p id="msg" role="status"></p>
 <div id="sfoot"><div id="modes"><button class="mode" id="m_free"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#4cc9ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2.5 4L16 12H5"/></svg><b>Свободный заезд</b><span>Только вы и трасса</span></button><button class="mode" id="m_bot"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ff7ab8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/></svg><b>Гонка с ботом</b><span>3 круга против соперника</span></button><button class="mode" id="netb"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#5dff8a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-4 2.7-6 6-6s6 2 6 6M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5c2 .8 3 2.700 3 5.500"/></svg><b id="netlabel">Играть с другом</b><span>Гонка по сети</span></button></div>
 <div id="extra"><button id="rep">Отчёт о кадрах</button><button id="cap">Кадры: до 120</button><button id="dev">Разработчик: выкл</button></div></div>
@@ -62,7 +62,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 // downloads a packed model once, keeps it on the phone, unpacks it
 async function loadCar(url,progress){let buf=null,store=null;const key=url+'?v=1';
 try{store=await caches.open('cars');const hit=await store.match(key);if(hit)buf=await hit.arrayBuffer()}catch(e){}
-if(!buf){const res=await fetch(url);if(!res.ok)throw new Error(res.status);const total=url==='car3.bin'?1750000:1500000,rd=res.body.getReader(),parts=[];let got=0;
+if(!buf){const res=await fetch(url);if(!res.ok)throw new Error(res.status);const total=url==='car3.bin'?1750000:url==='car911.bin'?1500000:975000,rd=res.body.getReader(),parts=[];let got=0;
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress&&progress(Math.min(1,got/total))}
 buf=await new Blob(parts).arrayBuffer();try{await store.put(key,new Response(buf.slice(0)))}catch(e){}}
 const raw=new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -729,7 +729,7 @@ function buildCar(CD,paintName,wr){const CM={},K={wr,swaps:[],hiOnly:[],loOnly:[
 for(const[name,d]of Object.entries(CD.mats)){const o={color:new THREE.Color(...d.c),metalness:d.m,roughness:d.r,emissive:new THREE.Color(...d.e),envMapIntensity:1,side:THREE.DoubleSide};
 let m;if(name===paintName){if(name==='Majestic Black Pearl')o.color.setRGB(.012,.016,.034);m=new THREE.MeshPhysicalMaterial({...o,clearcoat:1,clearcoatRoughness:.04})}else m=new THREE.MeshStandardMaterial(o);
 if(d.a<1){m.transparent=true;m.opacity=d.a;m.depthWrite=false}CM[name]=m}
-K.paint=CM[paintName];if(CM['Light pipe'])tails.push(CM['Light pipe']);
+K.paint=CM[paintName];{const t=CM['Light pipe']||CM['Tail lamp'];if(t)tails.push(t)}
 K.wheels=['fl','fr','rl','rr'].map(k=>{const w=new THREE.Group();w.position.set(...CD.centers[k]);car.add(w);return w});carBodies.add(K.body);
 const make=(q,list)=>{const g=new THREE.BufferGeometry();const p=new Float32Array(q.p.length);for(let i=0;i<p.length;i++)p[i]=q.p[i]/5000;
 g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(q.n,3,true));
@@ -742,20 +742,23 @@ for(const q of CD.parts)make(q,CD.race?K.hiOnly:null);for(const q of CD.race||[]
 return K}
 // paint: the same choices for every car
 const PAINTS=[['Чёрный','#1d2234'],['Белый','#e8ecef'],['Серебристый','#9aa4ae'],['Красный','#b0121c'],['Оранжевый','#e8600a'],['Жёлтый','#f0a800'],['Зелёный','#1f7a35'],['Бирюзовый','#08949a'],['Синий','#0b47b0'],['Розовый','#e0709a']];
-let paintSel=[0,9];try{const v=JSON.parse(localStorage.getItem('paint'));if(Array.isArray(v))paintSel=paintSel.map((d,i)=>PAINTS[v[i]]?v[i]:d)}catch(e){}
+let paintSel=[0,9,4];try{const v=JSON.parse(localStorage.getItem('paint'));if(Array.isArray(v))paintSel=paintSel.map((d,i)=>PAINTS[v[i]]?v[i]:d)}catch(e){}
 function paintTo(m,p){m.color.set((PAINTS[p]||PAINTS[0])[1]).convertSRGBToLinear()}
 function swatches(){const box=$id('paints');if(!box||!cars[curCar])return;box.innerHTML='';PAINTS.forEach((q,p)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',q[0]);b.title=q[0];b.className=p===paintSel[curCar]?'on':'';b.style.background=q[1];
 b.onclick=()=>{paintSel[curCar]=p;paintTo(cars[curCar].paint,p);if(NET.mine&&NET.mine.car===curCar)NET.mine.paint=p;try{localStorage.setItem('paint',JSON.stringify(paintSel))}catch(e){}swatches()};box.appendChild(b)})}
 function selectCar(i){curCar=i;paintTo(cars[i].paint,paintSel[i]);cars.forEach((k,j)=>{if(!k)return;const on=j===i;k.body.visible=on;k.wheels.forEach(w=>w.visible=on)});wheels.splice(0,4,...cars[i].wheels);WR=cars[i].wr;lod(racing);
 document.querySelectorAll('[data-car]').forEach(b=>b.classList.toggle('on',+b.dataset.car===i));swatches();try{localStorage.setItem('car',i)}catch(e){}}
 // the second car is downloaded only when somebody picks it
-async function pickCar(i){const msg=$id('msg');if(!cars[i]){const was=msg.textContent;msg.textContent='Загружаю машину…';
+let pickSeq=0;
+async function pickCar(i){const seq=++pickSeq;const msg=$id('msg');if(!cars[i]){const was=msg.textContent;msg.textContent='Загружаю машину…';
 try{await ensureCar(i,v=>msg.textContent='Загружаю машину… '+Math.round(v*100)+'%');msg.textContent=was.startsWith('Загружаю')?'':was}
-catch(e){console.error(e);msg.textContent='';alert('Не получилось загрузить машину. Проверьте интернет.');return}}
-selectCar(i)}
-const $id=id=>document.getElementById(id);let car2=null;
+catch(e){console.error(e);if(seq!==pickSeq)return;msg.textContent='';alert('Не получилось загрузить машину. Проверьте интернет.');return}}
+if(seq===pickSeq)selectCar(i)}
+const $id=id=>document.getElementById(id);
+// cars that are downloaded only when somebody needs them (the first one comes with the page)
+const CARS=[null,{file:'car911.bin',paint:'Rose metallic',wr:.35},{file:'cardodge.bin',paint:'Go Mango',wr:.355}],carLoad=[];
 
-async function ensureCar(i,progress){if(cars[i])return;car2=car2||loadCar('car911.bin',progress).then(d=>{cars[1]=buildCar(d,'Rose metallic',.35);lod(racing);selectCar(curCar);if(!mode)warm()}).catch(e=>{car2=null;throw e});await car2}
+async function ensureCar(i,progress){const q=CARS[i];if(!q||cars[i])return;carLoad[i]=carLoad[i]||loadCar(q.file,progress).then(d=>{cars[i]=buildCar(d,q.paint,q.wr);lod(racing);selectCar(curCar);if(!mode)warm()}).catch(e=>{carLoad[i]=null;throw e});await carLoad[i]}
 cars[0]=buildCar(window.CARDATA,'Majestic Black Pearl',.335);window.CARDATA=null;wheels.push(...cars[0].wheels);paintTo(cars[0].paint,paintSel[0]);swatches();
 const lamps=[-.65,.65].map(a=>{const l=new THREE.SpotLight(0xfff1cc,0,90,.45,.5,1);l.position.set(a,.9,2.2);l.target.position.set(a,0,22);car.add(l,l.target);return l});
 const U={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sc:{value:new THREE.Color()},sd:{value:new THREE.Vector3()},st:{value:0},au:{value:0},at:{value:0}};
@@ -827,7 +830,7 @@ a0=null;lastMotion=0;addEventListener('devicemotion',onMotion);msg.textContent='
 clearTimeout(tiltT);tiltT=setTimeout(()=>{if(lastMotion)go('tilt');else msg.textContent='Датчик не отвечает. Откройте игру по ссылке в Safari или выберите кнопки.'},1200)};
 document.querySelectorAll('[data-car]').forEach(b=>b.onclick=async()=>{await pickCar(+b.dataset.car);if(NET.mine){NET.mine.car=curCar;NET.mine.paint=paintSel[curCar]}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)NET.wake()});
-try{if(localStorage.getItem('car')==='1')pickCar(1)}catch(e){}
+try{const i=+localStorage.getItem('car');if(i===1||i===2)pickCar(i)}catch(e){}
 $('rep').onclick=()=>{let t=PERF.text();if(!PERF.t)try{t=localStorage.getItem('perf')||t}catch(e){}$('rtext').value=t;$('rcopy').textContent='Скопировать';$('report').hidden=false};
 $('rclose').onclick=()=>$('report').hidden=true;
 $('rcopy').onclick=async()=>{const t=$('rtext');try{await navigator.clipboard.writeText(t.value)}catch(e){t.focus();t.select();document.execCommand('copy')}$('rcopy').textContent='Скопировано'};
@@ -997,7 +1000,7 @@ const rows=[['Вы',me],[this.bot?'Бот':'Друг',fr]].sort((a,b)=>(a[1]?a[1
 $('rtab').innerHTML='<tr><td></td><td>Время</td><td>Лучший круг</td></tr>'+rows.map(([n,r],i)=>`<tr><td>${i+1}. ${n}</td><td>${r?r.time<1e9?f(r.time):'разбил машину':'ещё едет'}</td><td>${r&&r.best<1e9?f(r.best):'—'}</td></tr>`).join('')},
 stop(){this.bot=null;this.racing=this.done=this.hold=false;this.other=null;this.mineDrops=[];this.waiting=[];if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
 leaveRace(){if(this.racing)this.send({t:'left'});this.stop()},
-async startBot(m){if(this.botWait)return;this.botWait=true;const lv=botLv,tried=botTry;let kind=1-curCar;$('msg').textContent='Бот выбирает машину…';try{await ensureCar(kind)}catch(e){}this.botWait=false;if(this.conn||mode||$('setup').hidden||tried!==botTry)return;if(!cars[kind])kind=curCar;
+async startBot(m){if(this.botWait)return;this.botWait=true;const lv=botLv,tried=botTry;let kind=botKind===null||botKind===curCar?otherCar():botKind;$('msg').textContent='Бот выбирает машину…';try{await ensureCar(kind)}catch(e){}this.botWait=false;if(this.conn||mode||$('setup').hidden||tried!==botTry)return;if(!cars[kind])kind=cars.findIndex((k,j)=>k&&j!==curCar);if(kind<0)kind=curCar;
 this.stop();$('msg').textContent='';begin(m);const side=-3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
 this.bot=makeBot(lv,TR.seed,5,-3);{const free=PAINTS.map((q,p)=>p).filter(p=>p!==paintSel[curCar]);this.makeGhost(kind,free[Math.random()*free.length|0])}const b=this.bot;b.lane=-3;{const e=EXH[kind];b.flames=[];for(let i=0;i<2;i++)for(let k=0;k<3;k++){const s=new THREE.Sprite(k<2?flameM:fireM),sz=k===0?.2:k===1?.28:.22;s.position.set(e[0]*(i?1:-1),e[1],e[2]-.12-k*.26);s.scale.set(sz,sz,1);s.visible=false;this.ghost.add(s);b.flames.push({s,sz})}}this.ghost.position.set(b.x,b.y+.06,b.z);this.ghost.rotation.set(0,b.h,0,'YXZ');this.other={x:b.x,z:b.z,y:b.y,h:b.h,vx:0,vz:0,p:5,st:0,at:performance.now()};
 this.mineDrops=[];this.waiting=[];this.seen_=new Set();this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+4500},
@@ -1096,7 +1099,7 @@ const SPN=60,spPos=new Float32Array(SPN*3).fill(-999),spVel=[...Array(SPN)].map(
 const sparks=new THREE.Points(spG,new THREE.PointsMaterial({map:glow('#ffd36a','rgba(255,120,20,.7)'),size:.2,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));sparks.frustumCulled=false;S.add(sparks);let spI=0;
 const flameM=addM(glow('#4fb8ff','rgba(30,60,255,.55)')),fireM=addM(glow('#ffd27a','rgba(255,90,20,.6)')),flames=[];
 for(let i=0;i<2;i++)for(let k=0;k<3;k++){const s=new THREE.Sprite(k<2?flameM:fireM);s.visible=false;car.add(s);flames.push({s,i,k})}
-const EXH=[[.59,.26,-2.47],[.43,.29,-2.41]];
+const EXH=[[.59,.26,-2.47],[.43,.29,-2.41],[.53,.25,-2.51]];
 const WN=44,wdPos=new Float32Array(WN*6),wdCol=new Float32Array(WN*6),wdG=new THREE.BufferGeometry(),wd=[...Array(WN)].map(()=>({a:0,r:0,z:0}));
 for(let i=0;i<WN;i++)wdCol.set([.75,.85,1,0,0,0],i*6);
 wdG.setAttribute('position',new THREE.BufferAttribute(wdPos,3).setUsage(THREE.DynamicDrawUsage));wdG.setAttribute('color',new THREE.BufferAttribute(wdCol,3));
@@ -1409,8 +1412,9 @@ const SET={lv:2,time:0,snow:0};try{Object.assign(SET,JSON.parse(localStorage.get
 SET.lv=Math.max(1,Math.min(3,SET.lv|0));SET.time=(SET.time|0)&3;SET.snow=[0,1,2].includes(SET.snow)?SET.snow:0;
 function menuShow(){for(const[id,k]of[['seglv','lv'],['segtime','time'],['segsnow','snow']])for(const b of $(id).children)b.classList.toggle('on',+b.dataset.v===SET[k])}
 function menuSave(){try{localStorage.setItem('setup',JSON.stringify(SET))}catch(e){}}
-function openSetup(withBot){if(NET.conn||NET.room)NET.close();botLv=withBot?SET.lv:0;snowPick=SET.snow;setPick(SET.time);$('rowbot').hidden=!withBot;$('stitle').textContent=withBot?'Гонка с ботом':'Свободный заезд';$('msg').textContent='';menuShow();$('setup').hidden=false;if(withBot)ensureCar(1-curCar).catch(()=>{})}
-var botTry=0;function closeSetup(){botTry++;clearTimeout(tiltT);$('setup').hidden=true;$('msg').textContent='';botLv=0;snowPick=0}
+function openSetup(withBot){if(NET.conn||NET.room)NET.close();botLv=withBot?SET.lv:0;snowPick=SET.snow;setPick(SET.time);$('rowbot').hidden=!withBot;$('stitle').textContent=withBot?'Гонка с ботом':'Свободный заезд';$('msg').textContent='';menuShow();$('setup').hidden=false;if(withBot){botKind=otherCar();ensureCar(botKind).catch(()=>{})}}
+var botTry=0,botKind=null;const otherCar=()=>(curCar+1+(Math.random()*2|0))%3;
+function closeSetup(){botTry++;clearTimeout(tiltT);$('setup').hidden=true;$('msg').textContent='';botLv=0;snowPick=0}
 $('m_free').onclick=()=>openSetup(false);$('m_bot').onclick=()=>openSetup(true);$('sback').onclick=closeSetup;
 $('seglv').onclick=e=>{const b=e.target.closest('button');if(!b)return;SET.lv=botLv=+b.dataset.v;menuSave();menuShow()};
 $('segtime').onclick=e=>{const b=e.target.closest('button');if(!b)return;SET.time=+b.dataset.v;setPick(SET.time);menuSave();menuShow()};
