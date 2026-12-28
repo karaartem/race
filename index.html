@@ -68,7 +68,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="splash"><h1>Горная трасса</h1><div id="pbar"><i id="pfill"></i></div><p id="ptext">Загрузка…</p></div>
 <script>
 // downloads a packed model once, keeps it on the phone, unpacks it
-async function loadCar(url,progress){let buf=null,store=null;const key=url+(url==='cardodge.bin'?'?v=1':'?v=2');
+async function loadCar(url,progress){let buf=null,store=null;const key=url+'?v=2';
 try{store=await caches.open('cars');const hit=await store.match(key);if(hit)buf=await hit.arrayBuffer()}catch(e){}
 if(!buf){const res=await fetch(key);if(!res.ok)throw new Error(res.status);const total=url==='car3.bin'?1750000:url==='car911.bin'?1500000:975000,rd=res.body.getReader(),parts=[];let got=0;
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress&&progress(Math.min(1,got/total))}
@@ -1242,15 +1242,74 @@ for(const b of TR.props)if(b.v){b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt)
 for(const b of breakables)if(b.v){b.v.y-=G*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*5;b.m.rotation.z+=dt*3.5;if(b.m.position.y<b.floor&&b.v.y<0){b.m.position.y=b.floor;b.v=null}}
 avDraw(dt);NET.frame(dt,HD+tail_,X,Y,Z);hudT+=dt;if(hudT>.09){hudT=0;hud()}const r0=performance.now();R.render(S,C);PERF.draw=performance.now()-r0}
 // garage: the car on a turntable before the race
-const GAR=new THREE.Scene();GAR.background=lin('#0b0d12');GAR.fog=new THREE.Fog(GAR.background,12,30);
+const GAR=new THREE.Scene();GAR.background=lin('#0b0d12');GAR.fog=new THREE.Fog(GAR.background,17,44);
 {const es=new THREE.Scene();es.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,12),new THREE.MeshBasicMaterial({color:lin('#2a2e37'),side:THREE.BackSide})));
 const panel=(w,d,x,y,z,v)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:new THREE.Color(v,v,v),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
 panel(22,6,0,18,0,3);panel(4,16,18,8,6,2.2);panel(4,16,-18,8,-6,1.6);panel(18,2.5,0,4,-20,1.4);panel(18,2.5,0,5,20,1);GAR.environment=pm.fromScene(es,.02).texture;
-const floor=new THREE.Mesh(new THREE.CircleGeometry(14,64),new THREE.MeshStandardMaterial({color:lin('#1a1d24'),roughness:.42,metalness:.3}));floor.rotation.x=-Math.PI/2;GAR.add(floor);
-const ring=new THREE.Mesh(new THREE.RingGeometry(3.35,3.4,90),new THREE.MeshBasicMaterial({color:0x4cc9ff}));ring.rotation.x=-Math.PI/2;ring.position.y=.004;GAR.add(ring);
+// a dark detailing bay: the car on a raised stage, long lamps, little else
+const FY=-.28;let gs=7;const gr_=()=>(gs=gs*16807%2147483647)/2147483647;
+const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t};
+const add=(g,m,x=0,y=0,z=0,to=GAR)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);to.add(o);return o};
+const basic=o=>new THREE.MeshBasicMaterial(o),std=(c,r,m,e=.5,map)=>new THREE.MeshStandardMaterial({color:lin(c),roughness:r,metalness:m,envMapIntensity:e,map:map||null});
+const speck=(x,w,h,n,a,len=3)=>{for(let i=0;i<n;i++){const l=gr_()<.5?0:190;x.fillStyle=`rgba(${l},${l},${l},${a*gr_()})`;x.fillRect(gr_()*w,gr_()*h,1+gr_()*len,1+gr_()*2)}};
+const blot=(x,w,h,n,c,r0,r1)=>{for(let i=0;i<n;i++){const px=gr_()*w,py=gr_()*h,r=r0+gr_()*(r1-r0),q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,`rgba(${c})`);q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)}};
+const glow=(a,tight)=>tex(64,256,(x,w,h)=>{const im=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=(i-w/2)/(w/2),v=(j-h/2)/(h/2),f=Math.exp(-u*u*(tight||4))*Math.max(0,1-Math.pow(Math.abs(v),4));const k=(j*w+i)*4;im.data[k]=205;im.data[k+1]=220;im.data[k+2]=255;im.data[k+3]=255*a*f}x.putImageData(im,0,0)});
+const halo=(map,w,h,x,y,z,to=GAR)=>add(new THREE.PlaneGeometry(w,h),basic({map,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}),x,y,z,to);
+// polished dark floor: poured concrete with faint clouds, scratches and a few joints
+const ft=tex(2048,2048,(x,w)=>{x.fillStyle='#2b2d31';x.fillRect(0,0,w,w);blot(x,w,w,260,'70,74,82,.16',40,190);blot(x,w,w,220,'0,0,0,.22',30,160);speck(x,w,w,26000,.16);
+x.strokeStyle='rgba(150,155,165,.07)';x.lineWidth=1.4;for(let i=0;i<420;i++){const px=gr_()*w,py=gr_()*w,a=gr_()*7,l=8+gr_()*70;x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}
+x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=4;for(let i=1;i<4;i++){x.beginPath();x.moveTo(i*w/4,0);x.lineTo(i*w/4,w);x.moveTo(0,i*w/4);x.lineTo(w,i*w/4);x.stroke()}});
+add(new THREE.CircleGeometry(13.6,72),std('#8e9097',.3,.35,.55,ft),0,FY,0).rotation.x=-Math.PI/2;
+// the stage
+add(new THREE.CircleGeometry(3.55,96),std('#17181b',.34,.45,.6,ft),0,0,0).rotation.x=-Math.PI/2;
+add(new THREE.CylinderGeometry(3.55,3.62,-FY,96,1,true),std('#2e3138',.3,.85,1),0,FY/2,0);
+const rim=(y,r,t,c)=>add(new THREE.TorusGeometry(r,t,8,140),basic({color:c}),0,y,0).rotation.x=-Math.PI/2;
+rim(.001,3.55,.012,0x59606b);rim(FY+.045,3.63,.016,0xbfd2ef);
+const ringGlow=tex(256,256,(x)=>{const q=x.createRadialGradient(128,128,0,128,128,128);q.addColorStop(.66,'rgba(170,195,235,0)');q.addColorStop(.725,'rgba(170,195,235,.24)');q.addColorStop(1,'rgba(170,195,235,0)');x.fillStyle=q;x.fillRect(0,0,256,256)});
+halo(ringGlow,10,10,0,FY+.008,0).rotation.x=-Math.PI/2;
+// walls: dark ribbed panels on a concrete plinth
+const wt=tex(1024,1024,(x,w,h)=>{x.fillStyle='#17191c';x.fillRect(0,0,w,h);
+for(let i=0;i<w;i+=32){const q=x.createLinearGradient(i,0,i+32,0);q.addColorStop(0,'#1f2226');q.addColorStop(.45,'#191b1f');q.addColorStop(.55,'#0e0f11');q.addColorStop(1,'#131518');x.fillStyle=q;x.fillRect(i,0,32,760)}
+x.fillStyle='#000';for(const y of[250,505])x.fillRect(0,y,w,3);
+x.fillStyle='#212327';x.fillRect(0,760,w,264);blot(x,w,h,90,'90,94,100,.10',20,110);blot(x,w,h,90,'0,0,0,.35',20,130);speck(x,w,h,14000,.10);
+x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,756,w,8);for(let i=0;i<w;i+=256)x.fillRect(i,760,3,264);
+const s=x.createLinearGradient(0,0,0,h);s.addColorStop(0,'rgba(0,0,0,.85)');s.addColorStop(.4,'rgba(0,0,0,.15)');s.addColorStop(.93,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=s;x.fillRect(0,0,w,h)});
+wt.wrapS=THREE.RepeatWrapping;wt.repeat.set(14,1);
+add(new THREE.CylinderGeometry(13.4,13.4,7.4,96,1,true),basic({map:wt,side:THREE.BackSide,fog:false}),0,FY+3.7,0);
+add(new THREE.CircleGeometry(13.5,60),basic({color:lin('#050608'),fog:false}),0,FY+7.4,0).rotation.x=Math.PI/2;
+const at=(ang,r)=>{const g=new THREE.Group();g.position.set(Math.sin(ang)*r,FY,Math.cos(ang)*r);g.rotation.y=ang+Math.PI;GAR.add(g);return g};
+// long lamps standing on the walls, each with its halo and its smear on the polished floor
+const lit=basic({color:0xeef4ff,fog:false}),frame=std('#0b0c0e',.5,.6),wallGlow=glow(.3,5),floorGlow=glow(.17,6);
+const LA=12;for(let i=0;i<LA;i++){const a=(i+.5)*Math.PI*2/LA,g=at(a,13.2);
+add(new THREE.BoxGeometry(.16,3.5,.08),frame,0,2.25,0,g);add(new THREE.BoxGeometry(.07,3.3,.03),lit,0,2.25,.06,g);halo(wallGlow,1.5,4.6,0,2.25,.1,g);
+const f=halo(floorGlow,.8,5.5,0,.012,2.85,g);f.rotation.x=-Math.PI/2}
+// two rows of long ceiling lamps above the car
+for(const x of[-2.3,2.3])for(const z of[-3.2,1.2]){add(new THREE.BoxGeometry(.3,.08,3.6),frame,x,5.55,z+1);add(new THREE.BoxGeometry(.16,.02,3.45),lit,x,5.5,z+1);halo(wallGlow,1.3,4.6,x,5.48,z+1).rotation.x=Math.PI/2}
+// black workshop cabinets with steel handles and a worktop
+const blk=std('#24272c',.3,.65,1.2),steel=std('#8d929a',.28,.95,1),top_=std('#4a4d54',.36,.7,1.2),rubber=std('#0c0c0d',.85,.05,.25),
+ box=(w,h,d,m,x,y,z,to)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,to),cyl=(a,b,h,m,x,y,z,to,n=20)=>add(new THREE.CylinderGeometry(a,b,h,n),m,x,y,z,to);
+const shade=tex(128,128,(x)=>{const q=x.createRadialGradient(64,64,12,64,64,64);q.addColorStop(0,'rgba(0,0,0,.75)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(0,0,128,128)});
+const ground=(g,w,d,x=0,z=0)=>{add(new THREE.PlaneGeometry(w,d),basic({map:shade,transparent:true,depthWrite:false}),x,.006,z,g).rotation.x=-Math.PI/2};
+const cabinets=(ang,n)=>{const g=at(ang,12.5),W=n*1.15;ground(g,W+1,1.8,0,.1);box(W,.96,.7,blk,0,.56,0,g);box(W+.08,.07,.78,top_,0,1.08,0,g);box(W-.1,.1,.6,rubber,0,.05,0,g);
+for(let i=0;i<n;i++){const x=-W/2+.575+i*1.15;box(.012,.9,.01,rubber,x+.575,.56,.352,g);for(let k=0;k<(i%2?2:4);k++){const y=.93-k*(i%2?.46:.22);box(1.08,.012,.01,rubber,x,y+.055,.352,g);box(.8,.028,.035,steel,x,y,.375,g)}}return g};
+const board=tex(1024,512,(x,w,h)=>{x.fillStyle='#141518';x.fillRect(0,0,w,h);x.fillStyle='#050506';for(let i=14;i<w;i+=26)for(let j=14;j<h;j+=26){x.beginPath();x.arc(i,j,3.2,0,7);x.fill()}speck(x,w,h,5000,.09);
+const metal=(px,py,pw,ph)=>{const q=x.createLinearGradient(px,py,px+pw,py);q.addColorStop(0,'#4b4f55');q.addColorStop(.35,'#c3c8cf');q.addColorStop(.6,'#7a7f86');q.addColorStop(1,'#3a3d42');return q};
+x.lineCap='round';for(let i=0;i<9;i++){const px=70+i*48,len=300-i*22,lw=17-i;x.shadowColor='rgba(0,0,0,.8)';x.shadowBlur=10;x.shadowOffsetX=8;x.shadowOffsetY=8;x.strokeStyle=metal(px-lw/2,0,lw,0);x.lineWidth=lw;x.beginPath();x.moveTo(px,95);x.lineTo(px,95+len);x.stroke();x.lineWidth=lw*.7;x.beginPath();x.arc(px,82,lw*1.05,-.9,4.1);x.stroke();x.beginPath();x.arc(px,108+len,lw*.95,0,7);x.stroke()}
+for(const[px,len]of[[560,250],[620,215],[680,180]]){x.strokeStyle='#1c1c1e';x.lineWidth=26;x.beginPath();x.moveTo(px,230);x.lineTo(px,90+len);x.stroke();x.strokeStyle='#8e1a1c';x.lineWidth=7;x.beginPath();x.moveTo(px,240);x.lineTo(px,80+len);x.stroke();x.strokeStyle=metal(px-6,0,12,0);x.lineWidth=12;x.beginPath();x.moveTo(px,80);x.lineTo(px,215);x.stroke()}
+for(const px of[790,880]){x.strokeStyle='#1d1d20';x.lineWidth=24;x.beginPath();x.moveTo(px,150);x.lineTo(px,400);x.stroke();x.fillStyle=metal(px-44,0,88,0);x.fillRect(px-44,100,88,56)}});
+const toolWall=(ang)=>{const g=cabinets(ang,4);add(new THREE.PlaneGeometry(4.2,2.1),basic({map:board,color:0xa8a8a8,fog:false}),0,2.45,-.2,g);box(4.3,.05,.08,blk,0,3.53,-.18,g);box(4.1,.03,.05,lit,0,3.49,-.12,g);
+box(.62,.34,.32,std('#5c1214',.35,.6),-1.6,1.29,.05,g);box(.66,.04,.34,steel,-1.6,1.47,.05,g);for(const x of[.7,.95,1.2])cyl(.07,.07,.3,x===.95?std('#1b2630',.3,.5):steel,x,1.27,.1,g)};
+toolWall(Math.PI);toolWall(Math.PI/6);
+cabinets(-Math.PI/2,3);cabinets(Math.PI*2/3,3);
+// one neat stack of wheels and a pair of rims leaning beside it
+const tyreG=new THREE.TorusGeometry(.33,.135,18,48),rimShape=(g,x,y,z,yaw)=>{const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=yaw;g.add(w);add(tyreG,rubber,0,0,0,w);
+const barrel=cyl(.23,.23,.2,blk,0,0,0,w,32);barrel.rotation.x=Math.PI/2;add(new THREE.TorusGeometry(.215,.02,8,48),steel,0,0,.1,w);for(let i=0;i<5;i++){const a=i*Math.PI*2/5,s=box(.05,.2,.03,steel,Math.sin(a)*.11,Math.cos(a)*.11,.105,w);s.rotation.z=-a}cyl(.055,.055,.04,steel,0,0,.11,w).rotation.x=Math.PI/2};
+{const g=at(-Math.PI/6,11.6);ground(g,3.4,2);for(let i=0;i<4;i++){const t=add(tyreG,rubber,-.5,.14+i*.265,0,g);t.rotation.x=Math.PI/2}rimShape(g,.45,.46,.1,-.25);rimShape(g,1.25,.46,.05,.2)}
+// a low jack left beside the stage
+{const g=at(-Math.PI*5/6,7.4);ground(g,1.8,1.1);const red=std('#6e1013',.3,.7);box(1.05,.13,.4,red,0,.13,0,g);box(.8,.08,.14,red,.1,.27,0,g).rotation.z=.22;cyl(.11,.13,.05,blk,.52,.4,0,g);cyl(.024,.024,1,red,-.89,.45,0,g).rotation.z=.93;cyl(.038,.038,.26,rubber,-1.22,.69,0,g).rotation.z=.93;cyl(.035,.035,.34,blk,-.49,.16,0,g).rotation.x=Math.PI/2;for(const x of[-.42,.42])for(const z of[-.22,.22])cyl(.065,.065,.06,rubber,x,.065,z,g).rotation.x=Math.PI/2}
 const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,20,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.85)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
-const sd=new THREE.Mesh(new THREE.PlaneGeometry(3,6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}));sd.rotation.x=-Math.PI/2;sd.position.y=.008;GAR.add(sd);
-const k=new THREE.DirectionalLight(0xffffff,1.1);k.position.set(4,7,5);GAR.add(k,new THREE.HemisphereLight(0xbfd4ff,0x14120f,.35))}
+const sd=add(new THREE.PlaneGeometry(3,6),basic({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false}),0,.01,0);sd.rotation.x=-Math.PI/2;
+const k=new THREE.DirectionalLight(0xffffff,1.05);k.position.set(4,7,5);const k2=new THREE.DirectionalLight(0xbdd0ff,.35);k2.position.set(-6,3,-5);GAR.add(k,k2,new THREE.HemisphereLight(0xbfd4ff,0x0a0908,.22))}
 const orb={yaw:.7,pitch:.2,dist:6.4,idle:9,p:new Map()};
 function garage(){splat.clear();if(dimmed)blackout(false);document.body.classList.add('garage');GAR.add(car);lod(0);lamps.forEach(l=>l.visible=false);car.position.set(0,0,0);car.rotation.set(0,0,0);shell.rotation.set(0,0,0);wheels.forEach(w=>w.rotation.set(0,0,0));
 for(const k in key)key[k]=0;if(SFX.ac)SFX.master.gain.setTargetAtTime(0,SFX.ac.currentTime,.05)}
@@ -1261,7 +1320,7 @@ if(orb.p.size>1){const before=span();orb.p.set(e.pointerId,[e.clientX,e.clientY]
 else{orb.p.set(e.pointerId,[e.clientX,e.clientY]);if(rot())[dx,dy]=rotDeg>0?[dy,-dx]:[-dy,dx];orb.yaw-=dx*.009;orb.pitch=Math.max(.03,Math.min(.9,orb.pitch+dy*.005))}orb.idle=0});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,e=>orb.p.delete(e.pointerId)))}
 function show(dt){orb.idle+=dt;if(orb.idle>2.5&&!orb.p.size)orb.yaw+=dt*.3;const d=Math.min(12,orb.dist*(C.aspect<1.6?1.6/C.aspect:1)),cp=Math.cos(orb.pitch);
-C.position.set(Math.sin(orb.yaw)*cp*d,.6+Math.sin(orb.pitch)*d,Math.cos(orb.yaw)*cp*d);C.lookAt(0,.08,0);C.fov=40;C.updateProjectionMatrix();R.render(GAR,C)}
+C.position.set(Math.sin(orb.yaw)*cp*d,Math.min(4.8,.6+Math.sin(orb.pitch)*d),Math.cos(orb.yaw)*cp*d);C.lookAt(0,.08,0);C.fov=40;C.updateProjectionMatrix();R.render(GAR,C)}
 addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);redraw=false}});
 // frame log: where on the lap frames drop, and whether it is game logic, draw calls or the graphics chip
 const DEV=['обычная','без тени машины','без ёлок','без узоров на горах','чёткость ниже','без горок и снегопада'];
