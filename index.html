@@ -1027,7 +1027,7 @@ const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.g
 const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));s.position.y=2.1;s.scale.set(1.6,.6,1);g.add(s);S.add(g)},
 prog(){const c=car_;return c.lap*NT+(!c.half&&c.i>NT-100?c.i-NT:c.i)},
 frame(dt,h,X,Y,Z){const now=performance.now(),el=$('count');
-if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'Приготовьтесь':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.beep()}}
+if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'Приготовьтесь':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.bang()}}
 if(this.bot&&this.ghost){this.botFrame(dt,X,Z);return}
 if(!this.conn||!this.ghost)return;
 this.sendT+=dt;if(this.sendT>.066&&!this.link.busy()){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog(),st:c.steer})}
@@ -1240,6 +1240,9 @@ this.lp=ac.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=5
 this.osc=[['sawtooth',1,.5],['square',.5,.35],['sawtooth',2.01,.18]].map(([t,m,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type=t;g.gain.value=v;o.connect(g).connect(this.lp);o.start();return{o,m}});
 this.screech=noiseSrc('bandpass',950,7);this.brk=noiseSrc('bandpass',2600,5);this.nos=noiseSrc('lowpass',900,.7);this.wind=noiseSrc('lowpass',350,.5);this.thud=noiseSrc('lowpass',220,1);this.grind=noiseSrc('bandpass',3000,2.5);this.ring=noiseSrc('bandpass',800,14);this.rum=noiseSrc('lowpass',170,1.2);this.crunch=noiseSrc('bandpass',650,.8);this.wood=noiseSrc('bandpass',900,2.5)},
 rumbleNow(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,p=this.rum.g.gain;p.cancelScheduledValues(t);p.setValueAtTime(0,t);p.linearRampToValueAtTime(1.6,t+.7);p.setTargetAtTime(0,t+1.5,.6)},
+bang(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,n=Math.floor(ac.sampleRate*.35),buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*.05));
+const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf;f.type='lowpass';f.frequency.value=2600;g.gain.value=.4;s.connect(f).connect(g).connect(this.master);s.start(t);
+const o=ac.createOscillator(),h=ac.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(55,t+.12);h.gain.setValueAtTime(.35,t);h.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(h).connect(this.master);o.start(t);o.stop(t+.2)},
 beep(){const ac=this.ac;if(!ac||!this.on)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1320,t+.18);g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(this.master);o.start(t);o.stop(t+.32)},
 update(c,gas){const ac=this.ac;if(!ac)return;const t=ac.currentTime;this.sc=Math.max(this.sc||0,c.scrape||0);this.sw=Math.max(this.sw||0,(gas||Math.abs(c.vx)>1)&&c.wood||0);
 if(!(c.hit>0)&&t-(this.last||0)<.066)return;this.last=t;const set=(p,v,k=.05)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,k)};
@@ -1269,9 +1272,9 @@ const v=Math.abs(c.vx),s=Math.sin(HD),co=Math.cos(HD);
 const wh=[[1.35,.8],[1.35,-.8],[-1.35,.8],[-1.35,-.8]],fw=Math.sin(HD),rw=Math.cos(HD);
 wh.forEach(([u,v],k)=>{const hit=!c.air&&c.i>LAKE.a&&c.i<LAKE.b&&inPit(X+fw*u+rw*v,Z+rw*u-fw*v);sinkW[k]+=((hit?1:0)-sinkW[k])*Math.min(1,dt*(hit?18:11))});
 const sunk=(sinkW[0]+sinkW[1]+sinkW[2]+sinkW[3])/4,inW=!c.air&&c.clock-c.wet<.12;dip+=((inW?(sunk>.01?0:.3):0)-dip)*Math.min(1,dt*9);car.position.set(X,Y+.06-dip-sunk*.3,Z);waterTex.offset.y=(waterTex.offset.y+dt*.12)%1;riverTex.offset.x=(riverTex.offset.x+dt*.012)%1;blink[0].size=c.clock%1.2<.6?1.25:.8;blink[1].size=c.clock%1.2<.6?.8:1.25;
-if(inW&&v>2){splT+=dt*(12+v*1.6);const fx=Math.sin(HD),fz=Math.cos(HD),wx=fx*c.vx,wz=fz*c.vx;while(splT>1){splT--;for(const sd of[-1,1]){spray(X+fz*sd*.95+fx*.9,Y+.1,Z-fx*sd*.95+fz*.9,wx*.55+fz*sd*(2+v*.12),wz*.55-fx*sd*(2+v*.12),1)}}}const pt=v>5?Math.atan2(c.vz*(c.vx<0?-1:1),v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG+(sinkW[0]+sinkW[1]-sinkW[2]-sinkW[3])*.055,HD+tail_,-(sinkW[0]+sinkW[2]-sinkW[1]-sinkW[3])*.085);shell.position.y=c.susp;
+if(inW&&v>2){splT+=dt*(12+v*1.6);const fx=Math.sin(HD),fz=Math.cos(HD),wx=fx*c.vx,wz=fz*c.vx;while(splT>1){splT--;for(const sd of[-1,1]){spray(X+fz*sd*.95+fx*.9,Y+.1,Z-fx*sd*.95+fz*.9,wx*.55+fz*sd*(2+v*.12),wz*.55-fx*sd*(2+v*.12),1)}}}const pt=v>5?Math.atan(c.vz*c.vx/(c.vx*c.vx+c.vy*c.vy))*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG+(sinkW[0]+sinkW[1]-sinkW[2]-sinkW[3])*.055,HD+tail_,-(sinkW[0]+sinkW[2]-sinkW[1]-sinkW[3])*.085);shell.position.y=c.susp;
 {const u=c.clock-(c.kickT??-9);if(u>=0&&u<.46){const a=c.kickA*(u<.3?Math.sin(Math.PI*u/.3):.25*Math.sin(Math.PI*(u-.3)/.16));car.rotation.x+=a;car.position.y+=Math.sin(a)*1.35}} // the tail hops on a log hit, front wheels stay down
-roll+=(Math.max(-.11,Math.min(.11,c.ay*.0065))-roll)*Math.min(1,dt*9);pitch+=(Math.max(-.06,Math.min(.06,-c.ax*.0045))-pitch)*Math.min(1,dt*9);
+roll+=(Math.max(-.11,Math.min(.11,c.ay*.0065))-roll)*Math.min(1,dt*9);pitch+=(Math.max(-.06,Math.min(.06,-c.ax*(c.ax>0?.0022:.0045)))-pitch)*Math.min(1,dt*9);
 shell.rotation.set(pitch,0,roll);
 wheels.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.y=i<2?c.delta:0;w.rotation.x+=c.vx/WR*dt});
 const hard=Math.abs(c.ay)>14&&Math.abs(c.steer)>.85&&v>12,braking=mode&&key.brk&&c.vx>9;
