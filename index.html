@@ -948,7 +948,7 @@ const aF=delta*sg-Math.atan2(c.vy+AF*c.r,vv),aR=-Math.atan2(c.vy-BR*c.r,vv);
 const rearX=Math.min(Math.abs(drive),mu*Fr*.95)*Math.sign(drive)-br*.35*sg;
 let grip=Math.sqrt(Math.max(.2,1-(rearX/(mu*Fr*1.15))**2))*1.08;if(key.drift&&!c.block&&v>6)grip*=.57;
 const low=Math.min(1,Math.max(0,v-.3)/3.2),oily=c.clock-c.oil<.8,snowy=c.clock-c.snow<.15,icy=c.clock-c.ice<.25,slick=1-uSnow.value*.12,lake=c.clock-c.lake<.2,Fyf=tyre(aF,Ff,mu)*low*(oily?.12:icy?.2:lake?.4:snowy?.55:slick),Fyr=tyre(aR,Fr,mu*grip)*low*(oily?.06:icy?.13:lake?.3:snowy?.45:slick);
-const Fx=rearX-br*.65*sg-.42*c.vx*v-(off?220:onSc?40:14)*c.vx-(key.drift&&!c.block?2600*sg*(v>3):0)-M_*G*road.slope*.6;
+const Fx=rearX-br*.65*sg-.42*c.vx*v-(off?220:onSc?40:14)*c.vx-(key.drift&&!c.block?2600*sg*(v>3):0)-M_*G*road.slope*(Math.sin(c.h)*road.nz-Math.cos(c.h)*road.nx)*.6;
 const ax=(Fx-Fyf*Math.sin(delta))/M_,ay=(Fyr+Fyf*Math.cos(delta))/M_;
 c.ax+=(ax-c.ax)*Math.min(1,dt*8);c.ay+=(ay-c.ay)*Math.min(1,dt*8);
 c.vx+=(ax+c.vy*c.r)*dt;c.vy+=(ay-c.vx*c.r)*dt;c.r+=(AF*Fyf*Math.cos(delta)-BR*Fyr)/IZ*dt;c.r*=1-dt*(key.drift?.5:1.2);
@@ -987,7 +987,7 @@ const noseOut=-(s*ix+co*iz);if(noseOut>0||away>.15){if(away>.15){const inward=Ma
 c.h+=Math.atan2(Math.sin(th-c.h),Math.cos(th-c.h))*Math.min(1,dt*5)}
 const s2=Math.sin(c.h),c2=Math.cos(c.h);c.vx=s2*wx+c2*wz;c.vy=c2*wx-s2*wz}
 if(iceX(c.i)>0&&Math.abs(after.lat)<8.9+lakeX(c.i))c.lake=c.clock;
-c.y=after.y;c.slope=after.slope;c.beta=beta;c.delta=delta;
+c.y=after.y;c.slope=after.slope*(Math.sin(c.h)*after.nz-Math.cos(c.h)*after.nx);c.beta=beta;c.delta=delta;
 if(sa&&sa.q.jump&&sa.d<SW+1&&Math.abs(after.lat)>7.5&&sa.s>sa.q.js+3&&sa.s<sa.q.we&&!c.air){if(c.vx>8){const f=1-Math.min(1,dt*.75);c.vx*=f;c.vy*=f}c.wet=c.clock}
 vertical(dt,after,sa);progress()}
 const puff=document.createElement('canvas');puff.width=puff.height=64;{const g=puff.getContext('2d'),r=g.createRadialGradient(32,32,2,32,32,32);r.addColorStop(0,'rgba(255,255,255,.8)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
@@ -1098,7 +1098,7 @@ const v=Math.abs(c.vx),s=Math.sin(HD),co=Math.cos(HD);
 const wh=[[1.35,.8],[1.35,-.8],[-1.35,.8],[-1.35,-.8]],fw=Math.sin(HD),rw=Math.cos(HD);
 wh.forEach(([u,v],k)=>{const hit=!c.air&&c.i>LAKE.a&&c.i<LAKE.b&&inPit(X+fw*u+rw*v,Z+rw*u-fw*v);sinkW[k]+=((hit?1:0)-sinkW[k])*Math.min(1,dt*(hit?18:11))});
 const sunk=(sinkW[0]+sinkW[1]+sinkW[2]+sinkW[3])/4,inW=!c.air&&c.clock-c.wet<.12;dip+=((inW?(sunk>.01?0:.3):0)-dip)*Math.min(1,dt*9);car.position.set(X,Y+.06-dip-sunk*.3,Z);waterTex.offset.y=(waterTex.offset.y+dt*.12)%1;
-if(inW&&v>2){splT+=dt*(12+v*1.6);const fx=Math.sin(HD),fz=Math.cos(HD),wx=fx*c.vx,wz=fz*c.vx;while(splT>1){splT--;for(const sd of[-1,1]){spray(X+fz*sd*.95+fx*.9,Y+.1,Z-fx*sd*.95+fz*.9,wx*.55+fz*sd*(2+v*.12),wz*.55-fx*sd*(2+v*.12),1)}}}const pt=v>5?Math.atan2(c.vz,v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG+(sinkW[0]+sinkW[1]-sinkW[2]-sinkW[3])*.055,HD+tail_,-(sinkW[0]+sinkW[2]-sinkW[1]-sinkW[3])*.085);shell.position.y=c.susp;
+if(inW&&v>2){splT+=dt*(12+v*1.6);const fx=Math.sin(HD),fz=Math.cos(HD),wx=fx*c.vx,wz=fz*c.vx;while(splT>1){splT--;for(const sd of[-1,1]){spray(X+fz*sd*.95+fx*.9,Y+.1,Z-fx*sd*.95+fz*.9,wx*.55+fz*sd*(2+v*.12),wz*.55-fx*sd*(2+v*.12),1)}}}const pt=v>5?Math.atan2(c.vz*(c.vx<0?-1:1),v)*(c.air?.65:1):Math.atan(c.slope||0);pitchG+=(pt-pitchG)*Math.min(1,dt*(c.air?5:14));tail_+=((c.wag||0)*.3-tail_)*Math.min(1,dt*14);car.rotation.set(-pitchG+(sinkW[0]+sinkW[1]-sinkW[2]-sinkW[3])*.055,HD+tail_,-(sinkW[0]+sinkW[2]-sinkW[1]-sinkW[3])*.085);shell.position.y=c.susp;
 roll+=(Math.max(-.11,Math.min(.11,c.ay*.0065))-roll)*Math.min(1,dt*9);pitch+=(Math.max(-.06,Math.min(.06,-c.ax*.0045))-pitch)*Math.min(1,dt*9);
 shell.rotation.set(pitch,0,roll);
 wheels.forEach((w,i)=>{w.rotation.order='YXZ';w.rotation.y=i<2?c.delta:0;w.rotation.x+=c.vx/WR*dt});
