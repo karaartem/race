@@ -46,7 +46,7 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="tip" hidden role="status">Этот браузер не даёт игре развернуться на весь экран.</div>
 <div id="report" hidden><textarea id="rtext" readonly></textarea><div><button id="rcopy">Скопировать</button><button id="rclose">Закрыть</button></div></div>
 <div id="start"><div style="display:block"><h1>Горная трасса</h1><p>Крутите машину пальцем, двумя пальцами приближайте</p></div>
-<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><div style="margin-bottom:4px"><button id="rep" style="font-size:12px;padding:6px 10px">Отчёт о кадрах</button><button id="netb" style="padding:6px 14px">Играть с другом</button><button id="cap" style="font-size:12px;padding:6px 10px">Кадры: до 120</button><button id="dev" style="font-size:12px;padding:6px 10px">Разработчик: выкл</button></div><p>Поехали! Как будем рулить?</p><p id="kbhint" hidden>С компьютера: «Кнопками», затем W A S D или стрелки, пробел — ручник, Shift — нитро, C — камера</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
+<div style="display:block"><div style="display:flex;gap:8px;justify-content:center"><button data-car="0" class="on">Acura Integra</button><button data-car="1">Porsche 911</button></div><p id="msg" role="status"></p><div style="margin-bottom:4px"><button id="rep" style="font-size:12px;padding:6px 10px">Отчёт о кадрах</button><button id="netb" style="padding:6px 14px">Играть с другом</button><button id="botb" style="padding:6px 10px">Бот: нет</button><button id="cap" style="font-size:12px;padding:6px 10px">Кадры: до 120</button><button id="dev" style="font-size:12px;padding:6px 10px">Разработчик: выкл</button></div><p>Поехали! Как будем рулить?</p><p id="kbhint" hidden>С компьютера: «Кнопками», затем W A S D или стрелки, пробел — ручник, Shift — нитро, C — камера</p><div style="display:flex;gap:10px;justify-content:center"><button id="m_btn">Кнопки, газ сам</button><button id="m_tilt">Наклон, газ педалью</button></div></div></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <div id="splash"><h1>Горная трасса</h1><div id="pbar"><i id="pfill"></i></div><p id="ptext">Загрузка…</p></div>
@@ -161,13 +161,17 @@ for(let i=0;i<16000;i++){const v=140+rnd()*115|0;g.fillStyle=`rgba(${v},${v},${v
 for(let i=0;i<2600;i++){const x=rnd()*N,y=rnd()*N,l=4+rnd()*9,an=-1.57+(rnd()-.5)*1.7,v=rnd()<.5?120+rnd()*40|0:235+rnd()*20|0;g.strokeStyle=`rgba(${v},${v},${v},.7)`;g.lineWidth=1.3;wrap(x,y,(px,py)=>{g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(an)*l,py+Math.sin(an)*l);g.stroke()})}
 for(let i=0;i<260;i++){const x=rnd()*N,y=rnd()*N,r=1.5+rnd()*3.5;wrap(x,y,(px,py)=>{g.fillStyle='rgba(60,60,60,.5)';g.beginPath();g.ellipse(px+1.5,py+1.8,r,r*.75,0,0,7);g.fill();g.fillStyle=`rgb(${200+rnd()*55|0},${200+rnd()*50|0},${200+rnd()*45|0})`;g.beginPath();g.ellipse(px,py,r,r*.75,0,0,7);g.fill()})}}
 const dt_=new THREE.CanvasTexture(dcv);dt_.wrapS=dt_.wrapT=THREE.RepeatWrapping;dt_.anisotropy=R.capabilities.getMaxAnisotropy();
+// the noise of the mountain patterns, worked out once: the chip reads one texel instead of eight sines
+const gl2=R.capabilities.isWebGL2,NZT=gl2?(()=>{const N=64,d=new Uint8Array(N*N*N);for(let i=0;i<d.length;i++){let t=Math.imul(i^0x5bf03635,0x2c1b3c6d);t=Math.imul(t^t>>>15,0x297a2d39);d[i]=(t^t>>>16)&255}
+const x=new THREE.DataTexture3D(d,N,N,N);x.format=THREE.RedFormat;x.minFilter=x.magFilter=THREE.LinearFilter;x.wrapS=x.wrapT=x.wrapR=THREE.RepeatWrapping;x.unpackAlignment=1;x.needsUpdate=true;return x})():null;
+const NOISE_GLSL=gl2?'uniform highp sampler3D nzT;float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture(nzT,(i+f+.5)/64.).r;}\n':'float hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+1.),f.x),f.y),f.z);}\n';
 const tmat=new THREE.MeshLambertMaterial({vertexColors:true,map:dt_,color:new THREE.Color(1.35,1.35,1.35)});
 const tcol=(x,y,z)=>{const c=grass.clone().lerp(dry,noise(x/40,z/40));c.lerp(rock,THREE.MathUtils.smoothstep(y,28,60));c.lerp(snow,THREE.MathUtils.smoothstep(y+noise(x/12,z/12)*24,44,70));c.lerp(snow,.9*THREE.MathUtils.smoothstep(noise(x/34+7,z/34+2)*.7+noise(x/11,z/11)*.3,.52,.68));const gg=gorge(x,z);if(gg>.03)c.lerp(rock,Math.min(1,gg*3)*.85).lerp(snow,Math.max(0,noise(x/6,z/6)-.62)*2);c.multiplyScalar(.8+.4*noise(x/7,z/7));c.lerp(new THREE.Color(.95,1.3,2.1),THREE.MathUtils.smoothstep(Math.hypot(x,z),240,390)*THREE.MathUtils.smoothstep(y+(noise(x/23,z/23)-.5)*40,6,48));return c};
 const NC=8,CN=GN/NC,mtTint={value:new THREE.Vector3(1,1,1)},mtTh={value:.3},mtTw={value:.02},mtOn={value:1},mtS=[];
 // distant rock and ice: rock shows only on the steepest faces and ridges, the rest is snow
-tmat.extensions={derivatives:true};tmat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{th:mtTh,tw:mtTw,mt:mtTint,on:mtOn});
+tmat.extensions={derivatives:true};tmat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{th:mtTh,tw:mtTw,mt:mtTint,on:mtOn,nzT:{value:NZT}});
 sh.vertexShader='attribute float rid;varying vec3 vSn,vNw;varying float vRid;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSn=(modelMatrix*vec4(transformed,1.)).xyz;vNw=normal;vRid=rid;');
-sh.fragmentShader='uniform float th,tw,on;uniform vec3 mt;varying vec3 vSn,vNw;varying float vRid;\nfloat hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+1.),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+sh.fragmentShader='uniform float th,tw,on;uniform vec3 mt;varying vec3 vSn,vNw;varying float vRid;\n'+NOISE_GLSL+sh.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
 float sf=on*smoothstep(250.,420.,length(vSn.xz));if(sf>0.)sf*=smoothstep(10.,48.,vSn.y+22.*vn(vec3(vSn.xz*.03,0.))-11.);
 if(sf>0.){vec3 nw=normalize(vNw);vec3 fn=normalize(cross(dFdx(vSn),dFdy(vSn)));if(fn.y<0.)fn=-fn;
 float big=vn(vSn*vec3(.04,.028,.04)),sm=vn(vSn*.095);
@@ -529,8 +533,8 @@ for(let i=0;i<7000;i++){const v=90+rnd()*165|0;g.fillStyle=`rgba(${v},${v},${v},
 for(let i=0;i<60;i++){g.strokeStyle='rgba(45,45,45,.6)';g.lineWidth=1+rnd()*1.5;let x=rnd()*256,y=rnd()*256;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=(rnd()-.5)*16;y+=5+rnd()*10;g.lineTo(x,y)}g.stroke()}}
 const rt_=new THREE.CanvasTexture(rc);rt_.wrapS=rt_.wrapT=THREE.RepeatWrapping;rt_.anisotropy=R.capabilities.getMaxAnisotropy();
 const m=new THREE.MeshLambertMaterial({vertexColors:true,map:rt_,color:new THREE.Color(1.3,1.3,1.3),flatShading:true,side:THREE.DoubleSide});m.extensions={derivatives:true};
-m.onBeforeCompile=sh=>{sh.vertexShader='attribute float hu;varying float vHu;varying vec3 vW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHu=hu;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
-sh.fragmentShader='varying float vHu;varying vec3 vW;\nfloat hh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+1.),f.x),f.y),f.z);}\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+m.onBeforeCompile=sh=>{sh.uniforms.nzT={value:NZT};sh.vertexShader='attribute float hu;varying float vHu;varying vec3 vW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvHu=hu;vW=(modelMatrix*vec4(transformed,1.)).xyz;');
+sh.fragmentShader='varying float vHu;varying vec3 vW;\n'+NOISE_GLSL+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
 float cap=smoothstep(.38,.45,vHu+(vn(vW*.3)-.5)*.34+(vn(vW*1.1)-.5)*.14);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.82,.87,.95),vec3(.5,.72,.92),smoothstep(.58,.72,vn(vW*.23+7.))),cap);
 float cn=vn(vec3(vW.x*.4,vW.y*.14,vW.z*.4)+vn(vW*.8)*.8),cw=fwidth(cn),cr=(1.-smoothstep(.025,.025+cw*1.5,abs(cn-.5)))*(1.-smoothstep(.07,.16,cw))*smoothstep(.1,.28,vHu);
@@ -610,7 +614,7 @@ Object.assign(o,{i,s,on:true,fall:false,t:0,x:c.x,z:c.z,tx:a.tx,tz:a.tz,px:q.x,p
 function placeKeg(o,i,l){const a=roadAt(i,l),m=o.m;m.position.set(a.x,a.y+.58,a.z);m.rotation.set(a.pitch,a.yaw,0,'YXZ');m.visible=true;m.children[0].rotation.set(0,0,0);o.p.visible=false;
 Object.assign(o,{i,l,on:true,out:false,t:0,v:null,x:a.x,z:a.z,tx:a.tx,tz:a.tz,floor:a.y+.47,mine:false,k:l>0?-1:1});o.p.position.set(a.x,a.y+.05,a.z);o.p.rotation.set(a.pitch,a.yaw,0,'YXZ')}
 function spillKeg(o,mine,vx,vz){o.out=true;o.mine=mine;o.t=0;o.v=new THREE.Vector3(vx*.8+(Math.random()-.5)*5,3+Math.random()*3,vz*.8+(Math.random()-.5)*5);o.p.visible=true;o.p.scale.setScalar(.12)}
-function friendSpill(i,l){let o=TR.kegs.find(k=>k.on&&k.i===i&&Math.abs(k.l-l)<.1);if(o&&o.out)return;if(!o){o=TR.kegs.find(k=>!k.out);if(!o)return;placeKeg(o,i,l)}spillKeg(o,false,0,0);toast('Друг разлил масло впереди')}
+function friendSpill(i,l){let o=TR.kegs.find(k=>k.on&&k.i===i&&Math.abs(k.l-l)<.1);if(o&&o.out)return;if(!o){o=TR.kegs.find(k=>!k.out);if(!o)return;placeKeg(o,i,l)}spillKeg(o,false,0,0);toast((NET.bot?'Бот':'Друг')+' разлил масло впереди')}
 function kegStep(dt){const c=car_,fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of TR.kegs){if(!o.on)continue;
 if(!o.out){const dx=o.x-c.x,dz=o.z-c.z;if(!c.air&&Math.abs(dx*fx+dz*fz)<2.7&&Math.abs(dz*fx-dx*fz)<1.3){const wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;spillKeg(o,true,wx,wz);c.vx*=.93;c.hit=Math.max(c.hit,4);SFX.beep();toast('Масло разлилось позади!');if(NET.racing)NET.drop({keg:1,i:o.i,l:o.l})}continue}
 o.t+=dt;o.p.scale.setScalar(Math.min(1,.12+o.t*1.1));if(o.v){o.v.y-=G*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;o.m.rotation.z+=dt*3.5;{let best=1e9;for(let k=-15;k<=40;k++){const q=P[(o.i+k+NT)%NT],d=(q.x-o.m.position.x)**2+(q.z-o.m.position.z)**2;if(d<best){best=d;o.floor=q.y+.47}}}if(o.m.position.y<o.floor&&o.v.y<0){o.m.position.y=o.floor;o.v=null;o.m.rotation.set(0,o.m.rotation.y,0);o.m.children[0].rotation.set(0,1,Math.PI/2)}}
@@ -622,7 +626,7 @@ function friendDrop(i,s){let o=TR.piles.find(p=>p.on&&p.i===i&&p.s===s);if(o&&o.
 for(const k of[...TR.oil,...TR.ice,...TR.logs])if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.x=k.z=1e5;k.m.visible=false}
 for(const k of TR.props)if(Math.hypot(k.m.position.x-o.x,k.m.position.z-o.z)<25){k.hit=1;k.v=null;k.m.visible=false}
 for(const k of TR.kegs)if(Math.hypot(k.x-o.x,k.z-o.z)<25){k.on=false;k.m.visible=k.p.visible=false}
-dropPile(o,false);toast('Друг обрушил брёвна впереди')}
+dropPile(o,false);toast((NET.bot?'Бот':'Друг')+' обрушил брёвна впереди')}
 function pileStep(dt){const c=car_,fx=Math.sin(c.h),fz=Math.cos(c.h);for(const o of TR.piles){if(!o.on)continue;
 o.G.visible=!mode||(o.x-c.x)**2+(o.z-c.z)**2<250*250;
 if(!o.fall){const dx=o.px-c.x,dz=o.pz-c.z;if(Math.abs(dx*fx+dz*fz)<2.6&&Math.abs(dz*fx-dx*fz)<1.25){dropPile(o,true);c.vx*=.94;c.hit=Math.max(c.hit,4);SFX.beep();toast('Брёвна посыпались позади!');if(NET.racing)NET.drop({i:o.i,s:o.s})}continue}
@@ -778,7 +782,7 @@ function newEnv(){if(!envScene){envScene=new THREE.Scene();envScene.add(new THRE
 function mood(i){moodI=i;dimmed=false;if(tunnelM)tunnelM.color.setScalar(1);road.envMapIntensity=.7;applyLook(LOOKS[['day','sunset','night'][i]]);newEnv()}
 // automatic time: every lap of the leader moves on to the next hour, over ten seconds
 const HOURS=['sunset','evening','night'],PICK=['auto','day','sunset','night'],PICKNAME=['авто','день','закат','ночь'];
-let tPick=0,tHour=0,tFrom=null,tK=1,tStep=0,tEnv=0,fLap=0,fHalf=false;
+const botDir=new THREE.Vector3();let tPick=0,tHour=0,tFrom=null,tK=1,tStep=0,tEnv=0,fLap=0,fHalf=false;
 function setHour(k,now){if(now){tHour=k;tK=1;applyLook(LOOKS[HOURS[k]]);newEnv();return}tFrom=NOW;tHour=k;tK=0;tStep=0}
 function hourStep(dt){const c=car_;if(c.clock<tEnv){fLap=0;fHalf=false}tEnv=c.clock;
 if(NET.racing&&NET.other){let bd=1e9,fi=0;for(let i=0;i<NT;i+=2){const p=P[i],q=(p.x-NET.other.x)**2+(p.z-NET.other.z)**2;if(q<bd){bd=q;fi=i}}if(fi>200&&fi<430)fHalf=true;if(fHalf&&fi<30){fHalf=false;fLap++}}
@@ -801,7 +805,7 @@ const a=Math.atan2(g.y,g.x),d=a-Math.PI*Math.round(a/Math.PI);
 const v=Math.abs(d)<.03?0:d-Math.sign(d)*.03;tilt+=(Math.max(-1,Math.min(1,-v/.45))-tilt)*.35}
 function begin(m){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();TR.seed=1+Math.random()*1e6|0;reset();car_.best=null;layTraps(0);mode=m;PERF.mark('старт');SFX.init();document.body.dataset.mode=m;document.body.classList.remove('garage');$('start').hidden=true;S.add(car);lod(1);lamps.forEach(l=>l.visible=true);first=true;acc_=0}
 var tiltT=0;$('m_btn').onclick=()=>go('btn');if(matchMedia('(pointer:fine)').matches){$('kbhint').hidden=false;kbd=true}
-function go(m){SFX.init();NET.conn?NET.ready(m):begin(m)}
+function go(m){SFX.init();NET.conn?NET.ready(m):botLv?NET.startBot(m):begin(m)}
 $('m_tilt').onclick=async()=>{const msg=$('msg');SFX.init();
 try{if(PM)await PM.request(['motion']);if(window.DeviceMotionEvent?.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw 0}
 catch(e){msg.textContent='Наклон здесь недоступен. Откройте игру по ссылке в Safari и нажмите ещё раз или выберите кнопки.';return}
@@ -883,7 +887,7 @@ const NET={conn:null,host:false,racing:false,done:false,hold:false,time:0,startA
 say(t){$('nstat').textContent=t},
 quiet(){return!!this.conn&&performance.now()-this.seen>4000},
 wake(){this.links.forEach(l=>l.wake());if(this.conn){this.seen=this.tick=performance.now();setTimeout(()=>this.hb&&this.hb(),400)}},
-links:[],link:null,room:null,me:'',friendId:null,round:0,seen:0,tick:0,timers:[],lastGo:null,
+bot:null,botWait:false,links:[],link:null,room:null,me:'',friendId:null,round:0,seen:0,tick:0,timers:[],lastGo:null,
 send(m){if(this.link&&this.conn)this.link.pub(this.out,{...m,id:this.me})},
 close(){clearTimeout(tiltT);VOICE.off();if(this.conn)this.send({t:'bye'});this.timers.forEach(clearInterval);this.timers=[];this.links.forEach(l=>l.close());this.links=[];this.link=this.conn=this.room=this.friendId=null;this.mine=this.theirs=this.lastGo=null;this.round=0;this.stop();$('netb').textContent='Играть с другом';this.view()},
 view(){const on=!!this.conn,room=this.room;$('mic').hidden=!on;$('njoinbox').hidden=!!room;$('nroom').hidden=!(room&&!on&&this.host);$('nroom').textContent=room||'';$('nlobby').hidden=!on;$('nleave').hidden=!room;
@@ -927,7 +931,7 @@ else if(m.t==='left'){this.theirs=null;this.other=null;if(this.ghost)this.ghost.
 onGo(g){if(this.host||g.round!==this.round||!this.mine)return;this.theirs={car:g.car};this.round++;this.start(g.seed,0)},
 ready(m){this.mine={car:curCar,mode:m};$('msg').textContent=this.theirs?'Стартуем…':'Вы готовы. Ждём друга…';this.view();this.tryStart()},
 tryStart(){if(!this.host||!this.mine||!this.theirs)return;const seed=1+Math.random()*1e6|0;this.lastGo={seed,round:this.round,car:this.mine.car};this.send({t:'go',go:this.lastGo});this.round++;this.start(seed,this.rtt/2)},
-async start(seed,delay){if(!this.mine||!this.theirs)return;clearTimeout(tiltT);const mine=this.mine,theirs=this.theirs;this.mine=this.theirs=null;try{await ensureCar(theirs.car)}catch(e){}if(!this.conn)return;if(!cars[theirs.car])theirs.car=0;
+async start(seed,delay){if(!this.mine||!this.theirs)return;this.bot=null;clearTimeout(tiltT);const mine=this.mine,theirs=this.theirs;this.mine=this.theirs=null;try{await ensureCar(theirs.car)}catch(e){}if(!this.conn)return;if(!cars[theirs.car])theirs.car=0;
 $('res').hidden=true;$('netp').hidden=true;$('msg').textContent='';reset();car_.best=null;begin(mine.mode);TR.seed=seed;layTraps(0);
 const side=this.host?-3:3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
 this.makeGhost(theirs.car);this.other={x:car_.x-2*fz*side,z:car_.z+2*fx*side,y:car_.y,h:car_.h,vx:0,vz:0,p:car_.i,at:performance.now()};this.ghost.position.set(this.other.x,this.other.y,this.other.z);this.ghost.rotation.y=car_.h;
@@ -935,11 +939,12 @@ this.mineDrops=[];this.waiting=[];this.seen_=new Set();this.racing=true;this.don
 makeGhost(i){if(this.ghost)S.remove(this.ghost);const k=cars[i],g=this.ghost=new THREE.Group();for(const part of[k.body,...k.wheels]){const c=part.clone();c.visible=true;g.add(c)}
 // the friend's paint gets its own shape, so my dents do not show on their car
 g.traverse(o=>{if(o.isMesh&&o.material.isMeshPhysicalMaterial){const src=o.geometry,g2=src.clone();if(src.userData.p0){g2.attributes.position.array.set(src.userData.p0);g2.attributes.normal.array.set(src.userData.n0)}g2.userData={};o.geometry=g2}})
-const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.font='bold 34px system-ui';x.textAlign='center';x.fillStyle='#000a';x.fillRect(14,4,100,40);x.fillStyle='#4cc9ff';x.fillText('Друг',64,36);
+const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.font='bold 34px system-ui';x.textAlign='center';x.fillStyle='#000a';x.fillRect(14,4,100,40);x.fillStyle='#4cc9ff';x.fillText(this.bot?'Бот':'Друг',64,36);
 const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false,transparent:true}));s.position.y=2.1;s.scale.set(1.6,.6,1);g.add(s);S.add(g)},
 prog(){const c=car_;return c.lap*NT+(!c.half&&c.i>NT-100?c.i-NT:c.i)},
 frame(dt,h,X,Y,Z){const now=performance.now(),el=$('count');
 if(this.hold){const left=this.startAt-now;el.textContent=left>3000?'Приготовьтесь':Math.ceil(left/1000);if(left<=0){this.hold=false;el.textContent='СТАРТ';setTimeout(()=>el.textContent='',800);SFX.beep()}}
+if(this.bot&&this.ghost){this.botFrame(dt,X,Z);return}
 if(!this.conn||!this.ghost)return;
 this.sendT+=dt;if(this.sendT>.066&&!this.link.busy()){this.sendT=0;const c=car_,s=Math.sin(c.h),k=Math.cos(c.h);this.send({t:'s',x:X,y:Y,z:Z,h,vx:s*c.vx+k*c.vy,vz:k*c.vx-s*c.vy,p:this.prog(),st:c.steer})}
 const o=this.other,g=this.ghost;if(!o)return;const quiet=now-o.at>5000&&this.racing&&!this.friend;if(quiet&&g.visible)toast('Связь с другом пропала');g.visible=!quiet;
@@ -950,13 +955,13 @@ collide(){if(!this.racing&&!this.done)return;const g=this.ghost,c=car_,o=this.ot
 if(Math.abs(g.position.x-c.x)>7||Math.abs(g.position.z-c.z)>7)return;
 const fx=Math.sin(c.h),fz=Math.cos(c.h),ox=Math.sin(g.rotation.y),oz=Math.cos(g.rotation.y);let px=0,pz=0;
 for(const a of[-1.35,1.35])for(const b of[-1.35,1.35]){const dx=c.x+fx*a-(g.position.x+ox*b),dz=c.z+fz*a-(g.position.z+oz*b),d=Math.hypot(dx,dz);if(d<1.95&&d>.01){const k=(1.95-d)/d*.25;px+=dx*k;pz+=dz*k}}
-if(!px&&!pz)return;c.x+=px;c.z+=pz;const L=Math.hypot(px,pz),nx=px/L,nz=pz/L;let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const rv=(wx-o.vx)*nx+(wz-o.vz)*nz;
+if(!px&&!pz)return;c.x+=px;c.z+=pz;if(this.bot){const l=Math.hypot(px,pz),v=Math.min(0,(fx*c.vx+fz*c.vy-o.vx)*px/l+(fz*c.vx-fx*c.vy-o.vz)*pz/l)*.6;this.bot.knock(-px,-pz,v*px/l,v*pz/l)}const L=Math.hypot(px,pz),nx=px/L,nz=pz/L;let wx=fx*c.vx+fz*c.vy,wz=fz*c.vx-fx*c.vy;const rv=(wx-o.vx)*nx+(wz-o.vz)*nz;
 const closing0=(o.vx*fx+o.vz*fz)-(wx*fx+wz*fz);if(rv<0){wx-=.6*rv*nx;wz-=.6*rv*nz;c.vx=fx*wx+fz*wz;c.vy=fz*wx-fx*wz;if(rv<-3){c.hit=Math.max(c.hit,-rv);c.bump=c.clock}}
 // contact alone never counts as a crash; damage follows who did what to whom
 const dgx=g.position.x-c.x,dgz=g.position.z-c.z,along=dgx*fx+dgz*fz,side=Math.sign(dgx*fz-dgz*fx)||1;
 const same=fx*ox+fz*oz>.5;
 if(along<-2){if(same&&closing0>2)this.harm(closing0>9?4:2,0,-2.2)}
-else if(along>2){if(same&&-closing0>2&&c.clock-c.told>3){c.told=c.clock;this.send({t:'ram',a:-closing0>9?4:2})}}
+else if(along>2){if(same&&-closing0>2&&c.clock-c.told>3){c.told=c.clock;this.send({t:'ram',a:-closing0>9?4:2});if(this.bot)this.bot.harm(-closing0>9?4:2)}}
 else{const mine=c.steer*side>.15,theirs=(o.st||0)*(Math.sign(-dgx*oz+dgz*ox)||1)>.15,
 p=P[c.i],q=P[(c.i+1)%NT],l=Math.hypot(q.x-p.x,q.z-p.z),lx=-(q.z-p.z)/l,lz=(q.x-p.x)/l,my=(c.x-p.x)*lx+(c.z-p.z)*lz,his=(g.position.x-p.x)*lx+(g.position.z-p.z)*lz;
 if(theirs&&Math.abs(my)>7+lakeX(c.i)&&(my-his)*Math.sign(my)>.8)this.harm(4,side,0);else if(theirs&&mine&&!(Math.abs(his)>7+lakeX(c.i)&&(his-my)*Math.sign(his)>.8))this.harm(2,side,0)}},
@@ -965,16 +970,23 @@ drop(d){d.lap=car_.lap;d.r=this.round;this.mineDrops.push(d);this.send({t:'drop'
 queue(d){if(!d||d.r!==this.round||!(this.racing||this.done))return;const key=[d.lap,d.keg?1:0,d.sm||0,d.i,d.s||d.l].join();if(this.seen_.has(key))return;this.seen_.add(key);this.waiting.push(d);this.applyDrops()},
 // the same lap has the same layout on both phones: show it now, or when I get to that lap
 applyDrops(){this.waiting=this.waiting.filter(d=>{if(d.lap>car_.lap)return true;if(d.lap===car_.lap){if(d.sm)friendSnowman(d);else if(d.keg)friendSpill(d.i|0,Math.max(-3,Math.min(3,+d.l||0)));else friendDrop(d.i|0,d.s<0?-1:1)}return false})},
-harm(amount,lx,lz){const c=car_;if(c.clock-c.ram<3||c.dmg>=100)return;c.ram=c.clock;c.dmg=Math.min(100,(c.dmg||0)+amount);dent(lx,lz,.45);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')},
+harm(amount,lx,lz){if(devFree())return;const c=car_;if(c.clock-c.ram<3||c.dmg>=100)return;c.ram=c.clock;c.dmg=Math.min(100,(c.dmg||0)+amount);dent(lx,lz,.45);if(c.dmg>=100)toast('Машина разбита. «Меню» — начать заново')},
 lapDone(){const c=car_,sum=this.laps.reduce((a,b)=>a+b,0),t=this.time-sum;this.laps.push(t);
 if(this.laps.length<3)return toast('Круг '+(this.laps.length+1)+' из 3');
 this.racing=false;this.done=true;this.best={time:this.time,best:Math.min(...this.laps)};this.table();$('res').hidden=false},
 table(){const f=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0'),me=this.best,fr=this.friend;if(!me)return;
-const rows=[['Вы',me],['Друг',fr]].sort((a,b)=>(a[1]?a[1].time:1e9)-(b[1]?b[1].time:1e9));
+const rows=[['Вы',me],[this.bot?'Бот':'Друг',fr]].sort((a,b)=>(a[1]?a[1].time:1e9)-(b[1]?b[1].time:1e9));
 $('rtab').innerHTML='<tr><td></td><td>Время</td><td>Лучший круг</td></tr>'+rows.map(([n,r],i)=>`<tr><td>${i+1}. ${n}</td><td>${r?f(r.time):'ещё едет'}</td><td>${r?f(r.best):'—'}</td></tr>`).join('')},
-stop(){this.racing=this.done=this.hold=false;this.other=null;this.mineDrops=[];this.waiting=[];if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
+stop(){this.bot=null;this.racing=this.done=this.hold=false;this.other=null;this.mineDrops=[];this.waiting=[];if(this.ghost){S.remove(this.ghost);this.ghost=null}$('res').hidden=true;$('count').textContent='';$('place').textContent=''},
 leaveRace(){if(this.racing)this.send({t:'left'});this.stop()},
-hud(){if(!this.ghost||!this.other)return;const n=this.friend?2:this.prog()>=this.other.p+Math.hypot(this.other.vx,this.other.vz)*(this.rtt/2+33)/2700?1:2;$('place').textContent=this.done?'':n+' место · круг '+Math.min(3,this.laps.length+1)+' из 3'}};
+async startBot(m){if(this.botWait)return;this.botWait=true;const lv=botLv;let kind=1-curCar;$('msg').textContent='Бот выбирает машину…';try{await ensureCar(kind)}catch(e){}this.botWait=false;if(this.conn||mode)return;if(!cars[kind])kind=curCar;
+this.stop();$('msg').textContent='';begin(m);const side=-3,fx=Math.sin(car_.h),fz=Math.cos(car_.h);car_.x+=fz*side;car_.z-=fx*side;prev.x=car_.x;prev.z=car_.z;prev.h=car_.h;
+this.bot=makeBot(lv,TR.seed,5,-3);this.makeGhost(kind);const b=this.bot;this.ghost.position.set(b.x,b.y+.06,b.z);this.ghost.rotation.set(0,b.h,0,'YXZ');this.other={x:b.x,z:b.z,y:b.y,h:b.h,vx:0,vz:0,p:5,st:0,at:performance.now()};
+this.mineDrops=[];this.waiting=[];this.seen_=new Set();this.racing=true;this.done=false;this.hold=true;this.time=0;this.laps=[];this.friend=null;this.best=null;this.startAt=performance.now()+4500},
+botFrame(dt,X,Z){const b=this.bot,g=this.ghost;if(!this.hold&&dt>0){const dx=b.x-X,dz=b.z-Z,d=Math.hypot(dx,dz);C.getWorldDirection(botDir);b.step(dt,this.prog(),d>130||(d>40&&dx*botDir.x+dz*botDir.z<0));
+if(b.done&&!this.friend){this.friend={time:b.laps.reduce((a,t)=>a+t,0),best:Math.min(...b.laps)};this.table();if(this.racing)toast('Бот финишировал')}}
+g.position.set(b.x,b.y+.06,b.z);g.rotation.set(b.pitch,b.h,0,'YXZ');Object.assign(this.other,{x:b.x,z:b.z,y:b.y,h:b.h,vx:b.vx,vz:b.vz_,p:b.prog(),st:b.steer,at:performance.now()})},
+hud(){if(!this.ghost||!this.other)return;const n=this.friend?2:this.prog()>=this.other.p+Math.hypot(this.other.vx,this.other.vz)*(this.bot?0:this.rtt/2+33)/2700?1:2;$('place').textContent=this.done?'':n+' место · круг '+Math.min(3,this.laps.length+1)+' из 3'}};
 $('netb').onclick=()=>{$('netp').hidden=false;if(!NET.room)NET.say('Один создаёт комнату, второй вводит код.');NET.view()};
 $('lbtn').onclick=()=>$('m_btn').onclick();$('ltilt').onclick=()=>$('m_tilt').onclick();$('nleave').onclick=()=>{NET.close();NET.say('Один создаёт комнату, второй вводит код.')};
 new MutationObserver(()=>{$('lmsg').textContent=$('msg').textContent}).observe($('msg'),{childList:true,characterData:true,subtree:true});
@@ -1159,6 +1171,7 @@ addEventListener('pointerdown',()=>{if(mode||NET.conn)SFX.init()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(VOICE.on||VOICE.wait))VOICE.off()});
 const prev={x:car_.x,z:car_.z,y:car_.y,h:car_.h},d2=new THREE.Vector2();let hudT=0,roll=0,pitch=0,pitchG=0,tail_=0,camY=0,fr=0,ft=0,slow=0;
 function tick(dt){const c=car_;acc_+=dt;while(acc_>=1/120){prev.x=c.x;prev.z=c.z;prev.y=c.yy;prev.h=c.h;if(!NET.hold){step(1/120);if(NET.racing)NET.time+=1/120}acc_-=1/120}
+{const on=lamps[0].intensity>0;if(lamps[0].visible!==on)lamps.forEach(l=>l.visible=on)}
 const al=Math.min(1,acc_*120),X=prev.x+(c.x-prev.x)*al,Z=prev.z+(c.z-prev.z)*al,Y=prev.y+(c.yy-prev.y)*al,HD=prev.h+Math.atan2(Math.sin(c.h-prev.h),Math.cos(c.h-prev.h))*al;
 const v=Math.abs(c.vx),s=Math.sin(HD),co=Math.cos(HD);
 const wh=[[1.35,.8],[1.35,-.8],[-1.35,.8],[-1.35,-.8]],fw=Math.sin(HD),rw=Math.cos(HD);
@@ -1216,7 +1229,7 @@ addEventListener('resize',()=>{if(redraw){if(mode)R.render(S,C);else show(0);red
 // frame log: where on the lap frames drop, and whether it is game logic, draw calls or the graphics chip
 const DEV=['обычная','без тени машины','без ёлок','без узоров на горах','чёткость ниже','без горок и снегопада'];
 var bLift=0,bCur=0,devOn=false,devCur=0,devKey='',devWait=0;
-function devFree(){return devOn&&!NET.racing}
+function devFree(){return devOn&&(!NET.racing||!!NET.bot)}
 function devSet(k){devCur=k;const sh=k===1,f=o=>{const u=o.userData;if(u.tree)o.visible=k!==2;else if(u.hill)o.visible=k!==5;
 if(sh){if(o.receiveShadow){u.rs=1;o.receiveShadow=false}if(o.castShadow){u.cs=1;o.castShadow=false}}else{if(u.rs){o.receiveShadow=true;u.rs=0}if(u.cs){o.castShadow=true;u.cs=0}}};S.traverse(f);car.traverse(f);
 mtOn.value=k===3?0:1;const want=devOn?(k===4?Math.min(1.3,PRMIN*.77):PRMIN):PRMAX;if(want!==PR)wantPR=want}
@@ -1265,10 +1278,98 @@ if(raw<.25){fr++;ft+=raw;if(ft>=1){const fps=fr/ft;$('fps').textContent=Math.rou
 if(fps>75)top_=120;const goal=cap60?60:top_;slow=mode&&fps<goal*.8?slow+1:0;good=fps>goal*.95?good+1:0;const next=slow>=4?Math.max(PRMIN,PR-.3):good>=20?Math.min(PRMAX,PR+.3):PR;
 if(next!==PR&&!devOn){wantPR=next;slow=good=0}fr=ft=0}}
 requestAnimationFrame(frame)}
+// ---- computer opponent: drives the ghost car along a racing line, with its own habits and mistakes ----
+const BOTLV=[null,
+{name:'лёгкий',grip:.80,power:.93,top:.86,miss:.30,trap:.20,cut:.03,err:.12},
+{name:'средний',grip:1.08,power:1.08,top:.97,miss:.15,trap:.50,cut:.09,err:.08},
+{name:'сложный',grip:1.35,power:1.2,top:1.05,miss:.05,trap:.80,cut:.20,err:.04}];
+let botLv=0,BOTLINE=null;
+function botLine(){if(BOTLINE)return BOTLINE;const off=new Float32Array(NT),K=4;
+for(let it=0;it<160;it++)for(let i=0;i<NT;i++){const a=roadAt((i+NT-K)%NT,off[(i+NT-K)%NT]),b=roadAt((i+K)%NT,off[(i+K)%NT]),p=roadAt(i,off[i]);
+off[i]=Math.max(-4.6,Math.min(4.6,off[i]+(((a.x+b.x)/2-p.x)*-p.tz+((a.z+b.z)/2-p.z)*p.tx)*.5))}
+const seg=new Float32Array(NT),rad=new Float32Array(NT);
+for(let i=0;i<NT;i++){seg[i]=Math.max(.5,Math.hypot(P[(i+1)%NT].x-P[i].x,P[(i+1)%NT].z-P[i].z));
+const a=roadAt((i+NT-K)%NT,off[(i+NT-K)%NT]),b=roadAt(i,off[i]),c=roadAt((i+K)%NT,off[(i+K)%NT]),ab=Math.hypot(b.x-a.x,b.z-a.z),bc=Math.hypot(c.x-b.x,c.z-b.z),ca=Math.hypot(a.x-c.x,a.z-c.z),
+cr=(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);rad[i]=Math.abs(cr)<1e-3?1e4:Math.min(1e4,ab*bc*ca/(2*Math.abs(cr)))*Math.sign(cr)}
+return BOTLINE={off,seg,rad}}
+function makeBot(lv,seed,u,lat){const L=BOTLV[lv],T=botLine(),rnd=rng(seed*13+lv),vmax=new Float32Array(NT),brake=8*L.grip+2.5;
+for(let i=0;i<NT;i++)vmax[i]=Math.min(68*L.top,Math.sqrt(13*L.grip*Math.abs(T.rad[i])));
+for(let k=0;k<2;k++)for(let i=NT-1;i>=0;i--)vmax[i]=Math.min(vmax[i],Math.sqrt(vmax[(i+1)%NT]**2+2*brake*T.seg[i]));
+return{L,u,lat,v:0,lap:0,time:0,lapT:0,laps:[],done:false,y:roadAt(u|0,lat).y,vz:0,air:false,h:roadAt(u|0,lat).yaw,slip:0,spin:0,dmg:0,ram:-9,slow:-9,stuck:0,band:1,form:1,formT:0,
+sc:null,ss:0,steer:0,shove:0,ox:0,oz:0,x:roadAt(u|0,lat).x,z:roadAt(u|0,lat).z,vx:0,vz_:0,pitch:0,seen:new Map(),touched:new Map(),tl:0,
+// one decision per thing per lap: did it notice the obstacle, does it want to set off a trap
+roll(o,kind){const k=kind+this.lap;let m=this.seen.get(o);if(!m)this.seen.set(o,m={});if(!(k in m))m[k]=rnd();return m[k]},
+hitOnce(o){if(this.touched.get(o)===this.lap)return false;this.touched.set(o,this.lap);return true},
+prog(){return this.lap*NT+this.u},
+// pushed by my car: dx,dz is the displacement, along the road it changes speed, across it moves the line
+knock(dx,dz,dvx,dvz){const a=roadAt(this.u|0,0),al=dvx*a.tx+dvz*a.tz,ac=dz*a.tx-dx*a.tz;this.lat+=ac*1.6;this.v=Math.max(0,this.v+al*.5);this.spin=Math.max(-.6,Math.min(.6,this.spin+ac*.25))},
+harm(n){if(this.time-this.ram<3)return;this.ram=this.time;this.dmg=Math.min(60,this.dmg+n)},
+obstacles(){const out=[],add=(o,x,z,w,type,ref)=>out.push({o,x,z,w,type,ref});
+for(const o of TR.oil)add(o,o.x,o.z,2.2,'oil');for(const o of TR.ice)add(o,o.x,o.z,2.2,'ice');for(const o of TR.logs)add(o,o.x,o.z,3.6,'log');
+for(const o of TR.props)if(o.m.visible&&!o.hit)add(o,o.m.position.x,o.m.position.z,1,'prop');
+for(const o of holes)add(o,o.x,o.z,o.R,'hole');
+if(TR.kegs)for(const o of TR.kegs)if(o.on){if(o.out)add(o.p,o.x,o.z,2.6,'oil');else add(o,o.x,o.z,1,'keg',o)}
+if(TR.piles)for(const o of TR.piles)if(o.on){if(o.fall)add(o.G,o.x,o.z,3.6,'log');else add(o,o.px,o.pz,1.2,'pile',o)}
+snowmen.forEach((o,n)=>{if(!o.out)add(o,o.x,o.z,1.3,'snowman',n)});return out},
+step(dt,me,hidden){this.time+=dt;const T=botLine(),i=(this.u|0)%NT,gap=(this.prog()-me)*2.4;
+// hidden help: eases off when far ahead, pushes a little when far behind, only where I cannot see it
+let band=1;if(hidden&&gap>140)band=Math.max(.80,1-(gap-140)/1500);else if(hidden&&gap<-110)band=Math.min(1.07,1+(-gap-110)/2500);this.band+=(band-this.band)*Math.min(1,dt*.5);
+this.formT-=dt;if(this.formT<0){this.formT=3+rnd()*5;this.form=1+(rnd()-.55)*this.L.err}
+const look=Math.round((this.v*.25+4)/2.4),slick=this.time-this.slow<1.5?.75:1;
+let vt=Math.min(this.v<30?vmaxAt(i+1):vmaxAt(i+2),68*this.L.top)*this.form*this.band*slick*(1-this.dmg*.002);if(this.done)vt=Math.min(vt,22);if(this.sc)vt=Math.min(vt,34*this.L.top*this.band);
+function vmaxAt(k){return vmax[((k%NT)+NT)%NT]}
+if(this.v<vt){const F=(Math.min(9800,270000/Math.max(this.v,8))-.42*this.v*this.v-14*this.v)/M_;this.v=Math.min(vt,this.v+Math.max(0,F)*this.L.power*Math.min(1.03,this.band)*dt)}else this.v=Math.max(vt,this.v-(brake+2)*dt);
+let want=T.off[(i+look)%NT];
+if(!this.sc){const ahead=this.v*1.5+14,behind=-gap;
+for(const q of this.obstacles()){const dx=q.x-this.x,dz=q.z-this.z;if(dx*dx+dz*dz>(ahead+8)**2)continue;const a=roadAt(i,0),al=dx*a.tx+dz*a.tz;
+// lateral place of the thing, measured where it stands
+let j=i,best=1e9;for(let k=-3;k<=34;k++){const p=P[(i+k+NT)%NT],d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<best){best=d;j=(i+k+NT)%NT}}
+const r=roadAt(j,0),ql=(q.z-r.z)*r.tx-(q.x-r.x)*r.tz,d=((j-this.u+NT*1.5)%NT-NT/2)*2.4;
+if(Math.abs(d)<2.6&&Math.abs(ql-this.lat)<q.w+.8&&!this.air&&this.hitOnce(q.o))this.touch(q,ql,behind);
+if(d<0||d>ahead||al<-10)continue;
+const bait=(q.type==='keg'||q.type==='pile')&&behind>7&&behind<50&&this.roll(q.o,'t')<this.L.trap;
+if(bait){want=ql;break}
+if(this.roll(q.o,'s')<this.L.miss)continue;
+if(Math.abs(want-ql)<q.w+1.3){const l=ql-q.w-1.5,rt=ql+q.w+1.5,okL=l>-6.4,okR=rt<6.4;want=okL&&(!okR||Math.abs(l-this.lat)<Math.abs(rt-this.lat))?l:okR?rt:(ql>0?-6:6);if(d<this.v*.6&&Math.abs(this.lat-ql)<q.w+.6)this.v=Math.max(14,this.v-6*dt)}}
+if(typeof AV!=='undefined')for(const A of AV.list)if(A.go){const dx=A.x-this.x,dz=A.z-this.z;if(dx*dx+dz*dz<70*70)want=-A.s*4.4}
+// a shortcut now and then, more often when behind
+for(const q of[SC[0],SC[2]])if(Math.abs(this.u-q.ia)<1.5&&this.hitOnce(q)&&!this.done&&rnd()<this.L.cut*(gap<-30?1.8:gap>60?.3:1)){this.sc=q;this.ss=0;this.ox=this.x-q.pts[0].x;this.oz=this.z-q.pts[0].z}}
+const rate=3+this.v*.13;const mv=Math.max(-rate*dt,Math.min(rate*dt,(want-this.lat)*Math.min(1,dt*3)));this.lat+=mv;{const h=this.shove*Math.min(1,dt*6);this.lat+=h;this.shove-=h}
+const lim=6.8+lakeX(i);if(Math.abs(this.lat)>lim){this.lat=Math.sign(this.lat)*lim;this.v*=1-Math.min(.5,dt*1.5)}
+let x,z,yaw,roadY,lat=this.lat;const x0=this.x,z0=this.z;
+if(this.sc){const q=this.sc,pts=q.pts;this.ss+=this.v*dt;let k=0;while(k<63&&pts[k+1].s<this.ss)k++;const a=pts[k],b=pts[k+1],f=Math.max(0,Math.min(1,(this.ss-a.s)/(b.s-a.s||1)));
+x=a.x+(b.x-a.x)*f;z=a.z+(b.z-a.z)*f;yaw=Math.atan2(b.x-a.x,b.z-a.z);{const o=Math.max(0,1-this.ss/30);x+=this.ox*o;z+=this.oz*o}this.u=q.ia+(q.ib-q.ia)*Math.min(1,this.ss/q.len);roadY=roadAt(this.u|0,0).y;lat=20;
+if(this.ss>=q.len){this.sc=null;this.u=q.ib;this.lat=0}}
+else{this.u+=this.v*dt/T.seg[i];const w=this.u|0,f=this.u-w,a=roadAt(w%NT,lat),b=roadAt((w+1)%NT,lat);x=a.x+(b.x-a.x)*f;z=a.z+(b.z-a.z)*f;roadY=a.y+(b.y-a.y)*f;yaw=Math.atan2(a.tx+(b.tx-a.tx)*f,a.tz+(b.tz-a.tz)*f)}
+if(this.u>=NT){this.u-=NT;this.lap++;this.laps.push(this.time-this.lapT);this.lapT=this.time;if(this.laps.length===3)this.done=true}
+this.x=x;this.z=z;
+const gh=surf(x,z,roadY,lat,scNear(x,z));
+if(this.air){this.vz-=G*dt;this.y+=this.vz*dt;if(this.y<=gh){this.air=false;this.y=gh;this.vz=0;this.v*=.97}}
+else{const pred=this.y+this.vz*dt-.5*G*dt*dt;if(pred>gh+.05&&this.v>9){this.air=true;this.y=pred;this.vz-=G*dt}else{this.vz=Math.max(-7,Math.min(10,(gh-this.y)/dt));this.y=gh}}
+// nose turns into bends and the tail steps out when it is quick
+const k=1/(T.rad[i]||1e4),slipWant=this.sc?0:Math.max(-.3,Math.min(.3,-k*this.v*this.v*.012))*(this.v>16?1:0);
+this.slip+=(slipWant-this.slip)*Math.min(1,dt*3);this.spin*=Math.max(0,1-dt*2);
+const side=mv/Math.max(dt,1e-4);this.h=yaw-Math.atan2(side,Math.max(8,this.v))+this.slip+this.spin;this.steer=Math.max(-1,Math.min(1,-k*30-side*.1));
+this.pitch=this.air?this.pitch:roadAt(i,0).pitch;
+this.vx=(x-x0)/Math.max(dt,1e-4);this.vz_=(z-z0)/Math.max(dt,1e-4);
+// thrown off or wedged for five seconds: back to the middle of the road
+this.stuck=this.v<2?this.stuck+dt:0;if(this.stuck>5){this.stuck=0;this.lat=0;this.v=8;this.spin=0;this.sc=null}},
+touch(q,ql,behind){const push=this.lat<ql?-1:1;
+if(q.type==='oil'||q.type==='ice'){this.spin+=(rnd()<.5?-1:1)*.45;this.v*=.9;this.slow=this.time}
+else if(q.type==='log'){this.v*=.4;this.shove=ql+push*(q.w+1)-this.lat;this.spin+=push*.3}
+else if(q.type==='hole'){this.v*=.78;this.spin+=push*.15}
+else if(q.type==='prop'){const b=q.o;b.hit=1;b.v=new THREE.Vector3(this.vx*.7+(rnd()-.5)*5,3+rnd()*4,this.vz_*.7+(rnd()-.5)*5);b.floor=b.m.position.y-.4;this.v*=.96}
+else if(q.type==='keg'){friendSpill(q.ref.i,q.ref.l);this.v*=.93}
+else if(q.type==='pile'){friendDrop(q.ref.i,q.ref.s);this.v*=.94}
+else if(q.type==='snowman'){const m=snowmen[q.ref];friendSnowman({sm:q.ref+1,x:m.x,z:m.z,h:this.h,t:NET.time});this.v*=.82}}}
+}
+$('botb').onclick=()=>{botLv=(botLv+1)%4;botLabel();try{localStorage.setItem('bot',botLv)}catch(e){}if(botLv)ensureCar(1-curCar).catch(()=>{})};
+function botLabel(){$('botb').textContent='Бот: '+(botLv?BOTLV[botLv].name:'нет')}
+try{botLv=Math.max(0,Math.min(3,+localStorage.getItem('bot')||0))}catch(e){}botLabel();
 // R.compile misses the headlights that travel with the car, so draw the whole race scene once instead
 function warm(){const par=car.parent,lit=lamps.map(l=>l.visible),hid=[],cut=[];S.add(car);lamps.forEach(l=>l.visible=true);
 S.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}if(o.frustumCulled){cut.push(o);o.frustumCulled=false}});
-R.render(S,C);hid.forEach(o=>o.visible=false);cut.forEach(o=>o.frustumCulled=true);lamps.forEach((l,i)=>l.visible=lit[i]);if(par)par.add(car);else S.remove(car)}
+R.render(S,C);lamps.forEach(l=>l.visible=false);R.render(S,C);hid.forEach(o=>o.visible=false);cut.forEach(o=>o.frustumCulled=true);lamps.forEach((l,i)=>l.visible=lit[i]);if(par)par.add(car);else S.remove(car)}
 warm();garage();R.compile(GAR,C);requestAnimationFrame(frame);
 }
 </script></body></html>
