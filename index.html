@@ -381,7 +381,11 @@ const trunk=([a,hh,b,s])=>{M.makeRotationY((a*7+b*13)%6.28).scale(new THREE.Vect
 const scFar=t=>SC.every(q=>q.pts.every(p=>(p.x-t[0])**2+(p.z-t[2])**2>8100));
 for(const[band,g,mat]of[[0,tgeo[0],tmats[0]],[1,tgeo[1],tmats[1]],[2,tgeo[2],tmats[2]],[3,tgeo[2],tmats[3]]]){const sub=list.filter(t=>{const d=nearRoad(t[0],t[2]).d;return(d<27?0:d<48?1:d<90||!scFar(t)?2:3)===band});if(!sub.length)continue;const gg=g.clone();gg.boundingSphere=bs;const m=new THREE.InstancedMesh(gg,mat,sub.length),tint=new THREE.Color();m.userData.tree=1;
 if(band===0){const b=new THREE.Box3();sub.forEach(t=>b.expandByPoint(new THREE.Vector3(t[0],t[1],t[2])));const lg=tgeo[1].clone();lg.boundingSphere=bs;treeLod.push({m,b,hi:gg,lo:lg})}
-sub.forEach((t,i)=>{trunk(t);m.setMatrixAt(i,M);const c=greens[Math.abs(Math.sin(t[0]*12.9898+t[2]*78.233)*43758.5453)%1*6|0];m.setColorAt(i,tint.setRGB(c[0],c[1],c[2]))});m.renderOrder=.5;S.add(m)} // cut-outs go after everything solid, but before the sky
+sub.forEach((t,i)=>{trunk(t);m.setMatrixAt(i,M);const c=greens[Math.abs(Math.sin(t[0]*12.9898+t[2]*78.233)*43758.5453)%1*6|0];m.setColorAt(i,tint.setRGB(c[0],c[1],c[2]))});m.renderOrder=.5;
+// skip a whole group only when it is surely off screen: its bounds are measured from the trees themselves (both detail levels)
+{g.computeBoundingBox();tgeo[1].computeBoundingBox();const own=g.boundingBox.clone();if(band===0)own.union(tgeo[1].boundingBox);const all=new THREE.Box3(),one=new THREE.Box3(),Mi=new THREE.Matrix4();
+for(let i=0;i<sub.length;i++){m.getMatrixAt(i,Mi);all.union(one.copy(own).applyMatrix4(Mi))}
+const sp=all.expandByScalar(1).getBoundingSphere(new THREE.Sphere());gg.boundingSphere=sp;if(band===0)treeLod[treeLod.length-1].lo.boundingSphere=sp;m.frustumCulled=true}S.add(m)} // cut-outs go after everything solid, but before the sky
 make(pg,sm,([a,hh,b,s])=>{n.set(ground(a-2,b)[0]-ground(a+2,b)[0],4,ground(a,b-2)[0]-ground(a,b+2)[0]).normalize();q.setFromUnitVectors(up,n);M.compose(new THREE.Vector3(a,hh+.25,b),q,new THREE.Vector3(8*s,1,8*s))})}}
 const surf=(x,z,roadY,lat,sn)=>{if(!sn||sn.d>wid(sn.q,sn.s)+2)return roadY;const f=THREE.MathUtils.smoothstep(Math.abs(lat),9,16);return roadY+(sn.y-roadY)*f+rampH(sn)*f};
 const hNear=(x,z)=>{const r=nearRoad(x,z),sn=scNear(x,z);return surf(x,z,r.y,r.d,sn)};
