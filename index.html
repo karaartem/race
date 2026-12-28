@@ -60,9 +60,9 @@ body[data-mode=btn] #k_gas{visibility:hidden}body[data-mode=tilt] #steer{display
 <div id="splash"><h1>Горная трасса</h1><div id="pbar"><i id="pfill"></i></div><p id="ptext">Загрузка…</p></div>
 <script>
 // downloads a packed model once, keeps it on the phone, unpacks it
-async function loadCar(url,progress){let buf=null,store=null;const key=url+'?v=1';
+async function loadCar(url,progress){let buf=null,store=null;const key=url+(url==='car911.bin'?'?v=2':'?v=1');
 try{store=await caches.open('cars');const hit=await store.match(key);if(hit)buf=await hit.arrayBuffer()}catch(e){}
-if(!buf){const res=await fetch(url);if(!res.ok)throw new Error(res.status);const total=url==='car3.bin'?1750000:url==='car911.bin'?1500000:975000,rd=res.body.getReader(),parts=[];let got=0;
+if(!buf){const res=await fetch(key);if(!res.ok)throw new Error(res.status);const total=url==='car3.bin'?1750000:url==='car911.bin'?1500000:975000,rd=res.body.getReader(),parts=[];let got=0;
 for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;progress&&progress(Math.min(1,got/total))}
 buf=await new Blob(parts).arrayBuffer();try{await store.put(key,new Response(buf.slice(0)))}catch(e){}}
 const raw=new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
