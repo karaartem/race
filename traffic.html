@@ -343,7 +343,7 @@ const IM=TYPES.map(t=>{const body=inst(t.body,bodyM,MAXN),det=inst(t.det,detM,MA
 const blobG=new THREE.PlaneGeometry(1,1);blobG.rotateX(-Math.PI/2);const blobs=inst(blobG,blobM,80);
 let traffic=[],nextWave=0,R_=Math.random;
 // keep-left is quicker, like on a real highway
-const laneSpeed=l=>16+l*3.4;
+const laneSpeed=l=>10+l*2;
 const PATTERNS=[[[0,0]],[[0,0],[1,14]],[[0,0],[2,0]],[[0,0],[1,11],[2,22]],[[0,22],[1,11],[2,0]],[[0,0],[1,12],[2,24],[3,36]],[[0,14],[1,0],[2,14]],[[0,0],[1,0],[3,0],[4,0]],[[0,0],[2,0],[4,0]],[[1,0],[2,0],[3,13]],[[0,0],[0,16],[1,8]]];
 function typePick(lane){const r=R_();return lane<2&&r<.3?(R_()<.5?4:r<.15?5:3):r<.5?0:r<.68?1:r<.88?2:3}
 function addCar(lane,s){if(lane<0||lane>4)return;const type=typePick(lane),T_=TYPES[type];
@@ -411,49 +411,57 @@ function drawTraffic(){const n=TYPES.map(()=>0);let b=0;
  blinkP.count=k;blinkP.instanceMatrix.needsUpdate=true}
 const blinkP=quads(bend(new THREE.MeshBasicMaterial({map:glowTex,color:0xff8a00,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide})),.9,48);
 // ---- the player ----
-const M_=1400,IZ=2300,AF=1.3,BR=1.35,G=9.81;
-const me={s:0,x:0,h:0,vx:0,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,yaw:0,ay:0,beta:0,i:0,wood:0};
+const CRUISE=60/3.6,M_=1400,IZ=2300,AF=1.3,BR=1.35,G=9.81;
+const me={s:0,x:0,h:0,vx:0,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,yaw:0,ax:0,ay:0,beta:0,i:0,wood:0};
 const key={l:0,r:0,brk:0,nos:0,gas:0,drift:0};let mode=null,camMode=0,tilt=0,lastMotion=0,kbd=false,score=0,bonus=0,combo=0,comboT=0,over=false,paused=true;
 const VOICE={duck:()=>1},TU={a:1,b:0};
 let dented=[],hurtT=0,roll=0,pitch=0,popT=0,toastT=0;
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,1800)}
 function pop(t){const e=$('pop');e.textContent=t;e.style.opacity=1;clearTimeout(popT);popT=setTimeout(()=>e.style.opacity=0,800)}
 const loss=d=>d<50?d*.002:d<90?.1+(d-50)*.005:.3;
-function hurt(v,lx,lz){me.hit=Math.max(me.hit,v);if(v>5&&hurtT<=0){hurtT=.6;const power=Math.min(1,(v-4)/12);me.dmg=Math.min(100,me.dmg+3+power*14);dent(lx,lz,.5+power*.8)}}
-function slide_(dt,boost,brake){const c=me,st=c.steer;
+function hurt(v,lx,lz){me.hit=Math.max(me.hit,v);if(v>6&&hurtT<=0){hurtT=1.2;const power=Math.min(1,(v-6)/18);me.dmg=Math.min(100,me.dmg+2+power*8);dent(lx,lz,.5+power*.8)}}
+function slide_(dt,boost,brake,gas){const c=me,st=c.steer;
  if(st*c.dd>.35)c.same=c.clock;else if(!c.out&&st*c.dd<-.45&&c.clock-c.same<.35){c.dd=-c.dd;c.same=c.clock;c.sla=c.dd*2.5}
  const same=Math.max(0,st*c.dd),hold=!c.out&&(st*c.dd>.15||(key.drift&&st*c.dd>-.15)||c.clock-c.same<.18),old=c.sl;
  c.lazy=hold?0:(c.lazy||0)+dt;if(c.lazy>.16)c.out=true;
  let V=Math.hypot(c.vx,c.vy),path=c.h-old;
  const tgt=hold?c.dd*(.38+.27*same):0,k=hold?26:42,d=hold?9:4.6;c.sla+=((tgt-c.sl)*k-c.sla*d)*dt;c.sl+=c.sla*dt;
  // on a motorway the slide may not turn the car across the road
- const om=c.sl/.55*Math.min(1,27/Math.max(V,1))*(.55+.55*Math.max(0,st*Math.sign(c.sl)))*(hold?.5:.2);
- path+=(om-BEND.value*2*V)*dt;if(!hold)path-=path*Math.min(1,dt*3);path=Math.max(-.28,Math.min(.28,path));
- V=Math.max(0,V+((boost?8:0)-(hold?1.5+V*.05:0)-(brake?14:0))*dt);c.vx=V*Math.cos(c.sl);c.vy=-V*Math.sin(c.sl);
+ const om=c.sl/.55*Math.min(1,27/Math.max(V,1))*(.55+.55*Math.max(0,st*Math.sign(c.sl)))*(hold?1:.4);
+ const grip_=c.out?Math.max(-1.1,Math.min(1.1,V*Math.tan(st*.6/(1+V/32))/(AF+BR))):0;path+=(om+grip_-BEND.value*2*V)*dt;if(!hold&&Math.abs(st)<.15)path-=path*Math.min(1,dt*3);path=Math.max(-.5,Math.min(.5,path));
+ const low=!hold&&V<CRUISE&&!brake;V=Math.max(0,V+((boost?8:0)+(!hold&&gas?3.5:low?2:0)-(boost||(!hold&&gas)||low?0:V>17?2.5+(V-17)*.45:gas?.3:3)-(brake?14:0))*dt);c.vx=V*Math.cos(c.sl);c.vy=-V*Math.sin(c.sl);
  const h=path+c.sl;c.r=(h-c.h)/dt;c.h=h;c.ay=c.r*V*.4;c.beta=c.sl;
- if(V<9||(!hold&&Math.abs(c.sl)<.03&&Math.abs(c.sla)<.45)||c.lazy>1.1)endSlide()}
+ if(V<6||(!hold&&Math.abs(c.sl)<.03&&Math.abs(c.sla)<.45)||c.lazy>1.1)endSlide()}
 // however a slide ends, the car keeps its real speed and direction, and the body swings back smoothly
 function endSlide(){const c=me;if(!c.dd)return;let si=Math.sin(c.h),co=Math.cos(c.h);const wx=si*c.vx+co*c.vy,wz=co*c.vx-si*c.vy;
  c.h-=c.sl;c.yaw+=c.sl;si=Math.sin(c.h);co=Math.cos(c.h);c.vx=co*wz+si*wx;c.vy=co*wx-si*wz;c.r=0;c.dd=0;c.sl=0;c.sla=0;if(key.drift)c.block=true}
 function step(dt){const c=me;c.clock+=dt;c.yaw*=Math.exp(-9*dt);hurtT-=dt;
  const dead=c.dmg>=100;let want=mode==='tilt'?tilt:key.l-key.r;c.steer+=(want-c.steer)*Math.min(1,dt*(mode==='tilt'?14:want?5:9));
- const v=Math.abs(c.vx),delta=c.steer*.42/(1+v/26),mu=1.45;
- const brake=key.brk,boost=key.nos&&c.n>0&&!brake&&!dead&&!(key.drift&&!c.dd),gas=!brake&&!dead;
+ const sharp=Math.max(0,Math.abs(c.steer)-.6)/.4,v=Math.abs(c.vx),mu=1.3*(1+Math.min(.35,c.vx*c.vx*.0002))*(1+.22*sharp);
+ const beta=Math.atan2(c.vy,Math.max(v,4));let delta=c.steer*.6/(1+v/32)*(1+.4*sharp);if(c.vx>5)delta+=Math.max(-.45,Math.min(.45,beta*(key.drift?.35:.7)));
+ const brake=key.brk,boost=key.nos&&c.n>0&&!brake&&!dead&&!(key.drift&&!c.dd),gas=!!(key.gas||boost)&&!brake&&!dead;
  // the handbrake with the wheel turned throws the tail out
  if(!key.drift)c.block=false;
- if(dead)endSlide();else if(key.drift&&!c.block&&c.vx>12&&Math.abs(c.steer)>.12&&(!c.dd||c.out)){const was=c.dd?c.sl:-Math.atan2(c.vy,c.vx);c.dd=Math.sign(c.steer);c.sl=was;c.sla=0;c.same=c.clock;c.out=false;c.lazy=0}
+ if(dead)endSlide();else if(key.drift&&!c.block&&c.vx>7&&Math.abs(c.steer)>.12&&(!c.dd||c.out)){const was=c.dd?c.sl:-Math.atan2(c.vy,c.vx);c.dd=Math.sign(c.steer);c.sl=was;c.sla=0;c.same=c.clock;c.out=false;c.lazy=0}
  if(boost)c.n=Math.max(0,c.n-dt/2.6);else c.n=Math.min(3,c.n+dt/16);
- let drive=0,br=0;if(gas)drive=(Math.min(9800,270000/Math.max(v,8))*(boost?1.4:key.gas?1.3:1)+(boost?5200:0))*(1-loss(c.dmg));
+ // without the pedal the car holds the cruising speed: climbs up to it, eases down to it
+ const resist=.42*c.vx*v+14*c.vx;let drive=0,br=0;
+ if(gas)drive=(Math.min(9800,270000/Math.max(v,8))*(boost?1.4:1)+(boost?5200:0))*(1-loss(c.dmg));
+ else if(!brake&&!dead&&!key.drift){if(c.vx<CRUISE+.3)drive=Math.max(0,Math.min(5500,resist+(CRUISE-c.vx)*2500));else br=Math.max(0,2.5*M_-resist)}
  if(brake){if(c.vx>1)br=14000;else drive=c.vx>-6?-4000:0}
- if(key.drift&&!c.dd){drive=0;if(c.vx>1)br=Math.max(br,5000);else c.vx*=Math.max(0,1-dt*4)}
- if(c.dd){slide_(dt,boost,brake)}else{
- const vv=Math.max(v,3),sg=c.vx>=0?1:-1,low=Math.min(1,Math.max(0,v-.3)/3.2),Fz=M_*G/2;
- const Fyf=tyre(delta*sg-Math.atan2(c.vy+AF*c.r,vv),Fz,mu)*low,Fyr=tyre(-Math.atan2(c.vy-BR*c.r,vv),Fz,mu*1.08)*low;
- const Fx=drive-br*sg-.42*c.vx*v-14*c.vx-(dead?900*c.vx:0);
- c.vx+=((Fx-Fyf*Math.sin(delta))/M_+c.vy*c.r)*dt;c.vy+=((Fyr+Fyf*Math.cos(delta))/M_-c.vx*c.r)*dt;c.r+=(AF*Fyf*Math.cos(delta)-BR*Fyr)/IZ*dt;c.r*=1-dt*2.4;c.ay=(Fyr+Fyf)/M_;
+ if(key.drift&&!c.dd&&Math.abs(c.vx)<1)c.vx*=Math.max(0,1-dt*4);
+ if(c.dd){slide_(dt,boost,brake,!!key.gas&&!brake&&!dead)}else{
+ const wf=Math.max(.3,Math.min(.7,(BR-.32*c.ax/G)/(AF+BR))),Ff=M_*G*wf,Fr=M_*G*(1-wf),sg=c.vx>=0?1:-1,vv=Math.max(v,3);
+ const rearX=Math.min(Math.abs(drive),mu*Fr*.95)*Math.sign(drive)-br*.35*sg;
+ let grip=Math.sqrt(Math.max(.2,1-(rearX/(mu*Fr*1.15))**2))*1.08;if(key.drift&&!c.block&&v>6)grip*=.57;
+ const low=Math.min(1,Math.max(0,v-.3)/3.2),Fyf=tyre(delta*sg-Math.atan2(c.vy+AF*c.r,vv),Ff,mu)*low,Fyr=tyre(-Math.atan2(c.vy-BR*c.r,vv),Fr,mu*grip)*low;
+ const Fx=rearX-br*.65*sg-resist-(key.drift&&!c.block?2600*sg*(v>3):0)-(dead?900*c.vx:0);
+ const ax=(Fx-Fyf*Math.sin(delta))/M_,ay=(Fyr+Fyf*Math.cos(delta))/M_;c.ax+=(ax-c.ax)*Math.min(1,dt*8);c.ay+=(ay-c.ay)*Math.min(1,dt*8);
+ c.vx+=(ax+c.vy*c.r)*dt;c.vy+=(ay-c.vx*c.r)*dt;c.r+=(AF*Fyf*Math.cos(delta)-BR*Fyr)/IZ*dt;c.r*=1-dt*(key.drift?.5:1.2);
+ if(!key.drift&&v>8&&Math.abs(beta)<.3){const want_r=Math.sign(c.vx)*Math.sign(delta)*Math.min(v*Math.abs(Math.tan(delta))/(AF+BR),mu*G/v);c.r+=(want_r-c.r)*Math.min(1,dt*4)*Math.min(1,Math.abs(c.steer)*2);c.vy*=1-dt*1.5}
  if(v<4){const f=1-v/4;c.vy*=1-f*Math.min(1,dt*12);c.r+=(c.vx*Math.tan(delta)/(AF+BR)-c.r)*f*Math.min(1,dt*12)}
  // heading is measured from the road: a bend has to be steered through
- c.h+=(c.r-BEND.value*2*c.vx)*dt;if(Math.abs(c.steer)<.15)c.h-=c.h*Math.min(1,dt*1.6);c.h=Math.max(-.42,Math.min(.42,c.h));
+ c.h+=(c.r-BEND.value*2*c.vx)*dt;c.h=Math.max(-.6,Math.min(.6,c.h));
  c.beta=Math.atan2(c.vy,Math.max(1,c.vx))}
  let si=Math.sin(c.h),co=Math.cos(c.h);c.x+=(si*c.vx+co*c.vy)*dt;c.s+=(co*c.vx-si*c.vy)*dt;
  c.maxS=Math.max(c.maxS,c.s);if(c.s<c.maxS-16){c.s=c.maxS-16;if(c.vx<0){c.vx=0;toast('Назад дальше нельзя')}}
@@ -477,7 +485,7 @@ function step(dt){const c=me;c.clock+=dt;c.yaw*=Math.exp(-9*dt);hurtT-=dt;
    if(side&&Math.abs(o.x)>HALF-extX(o)-.14){c.x-=n*ox*(1-share)}}
   // a close pass at speed pays - but only once the other car is wholly behind and was never touched
   if(!o.near){const gap=Math.abs(dx)-extX(o)-.93,len=extZ(o)+2.3;
-   if(Math.abs(dz)<len&&gap>0&&gap<1.25&&c.vx-o.v>6&&gap<(o.pass??9)){o.pass=gap;o.passV=c.vx-o.v}
+   if(Math.abs(dz)<len&&gap>0&&gap<1.25&&c.vx-o.v>4&&gap<(o.pass??9)){o.pass=gap;o.passV=c.vx-o.v}
    if(dz>len+.5)o.pass=undefined;
    if(dz<-len-2&&o.pass!==undefined){o.near=true;combo=comboT>0?combo+1:1;comboT=3.5;const pts=Math.round((60+(1.25-o.pass)*80+o.passV*3)*Math.min(5,combo)/10)*10;bonus+=pts;pop('Впритирку +'+pts+(combo>1?'  ×'+Math.min(5,combo):''));SFX.whoosh()}}}
  comboT-=dt;score=Math.floor(c.maxS)+bonus}
@@ -489,13 +497,13 @@ function driveBot(dt){const b=bot,B=BOTS[botLv];b.think-=dt;b.hurt-=dt;
  if(b.think<0){b.think=.35;let best=b.lane,bs=-1;for(const l of[b.lane,b.lane-1,b.lane+1]){if(l<0||l>4)continue;const r=room(l);if(l!==b.lane&&r.d<9&&Math.random()>B.miss)continue;const sc=Math.min(r.d,B.see+40)+(l===b.lane?6:0);if(sc>bs){bs=sc;best=l}}b.lane=best}
  const r=room(b.lane),dead=b.dmg>=100;let want=dead?0:B.top*(1-loss(b.dmg))*(b.s-me.s>600||me.s-b.s>60?.8:1)/* out of sight there is no traffic to slow it */;if(!dead&&r.d<B.see*.5)want=Math.min(want,r.v+Math.max(0,r.d-8)*.5);
  b.v+=Math.max(-12*dt,Math.min((b.v<25?8:4)*dt,want-b.v));b.s+=b.v*dt;const tx=laneX(b.lane),dx=tx-b.x;b.x+=Math.sign(dx)*Math.min(Math.abs(dx),5.5*dt);
- for(const o of traffic){const dz=o.s-b.s,ex=o.x-b.x;if(Math.abs(ex)<extX(o)+.9&&Math.abs(dz)<extZ(o)+2.3){if(b.hurt<0){b.hurt=.8;b.dmg=Math.min(100,b.dmg+4+Math.abs(b.v-o.v)*.5)}if(dz>0){b.s=o.s-extZ(o)-2.3;b.v=Math.min(b.v,o.v*.9)}else b.s=o.s+extZ(o)+2.3}}
+ for(const o of traffic){const dz=o.s-b.s,ex=o.x-b.x;if(Math.abs(ex)<extX(o)+.9&&Math.abs(dz)<extZ(o)+2.3){if(b.hurt<0){b.hurt=.8;b.dmg=Math.min(100,b.dmg+Math.min(10,2+Math.abs(b.v-o.v)*.4))}if(dz>0){b.s=o.s-extZ(o)-2.3;b.v=Math.min(b.v,o.v*.9)}else b.s=o.s+extZ(o)+2.3}}
  const z=b.s-me.s;b.g.visible=z>-12&&z<600;b.g.position.set(b.x+BEND.value*z*z,0,z);b.g.rotation.y=Math.atan(2*BEND.value*z)+Math.max(-.08,Math.min(.08,dx*.04));b.k.wheels.forEach(w=>w.rotation.x+=b.v/b.k.wr*dt);
  // cars far behind the player are forgotten, so the bot drives through empty road there
 }
 // ---- start, finish, screen ----
 let best=0;try{best=+localStorage.getItem('traffic-best')||0}catch(e){}
-function reset(){repair();Object.assign(me,{s:0,x:laneX(2),h:0,vx:14,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,sla:0,yaw:0,beta:0,out:false,block:false,lazy:0,same:0});score=bonus=combo=comboT=0;over=false;traffic=[];nextWave=42;R_=rng(1+(Math.random()*1e6|0));oncoming.forEach((o,i)=>o.s=i*42+Math.random()*30);spawn(700);
+function reset(){repair();Object.assign(me,{s:0,x:laneX(2),h:0,vx:CRUISE,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,sla:0,yaw:0,ax:0,ay:0,beta:0,out:false,block:false,lazy:0,same:0});score=bonus=combo=comboT=0;over=false;traffic=[];nextWave=42;R_=rng(1+(Math.random()*1e6|0));oncoming.forEach((o,i)=>o.s=i*42+Math.random()*30);spawn(700);
  if(bot){S.remove(bot.g);bot=null}for(const e of shown)S.remove(e.g);shown.length=0;tK=1;tHour=0;setLook(0)}
 let tHour=0,tK=1,tFrom=null,tStep=0;
 function setLook(k){tHour=k;tK=1;applyLook(mixL(LOOK[k],LOOK[k],0));newEnv()}
