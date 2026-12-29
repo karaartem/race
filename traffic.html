@@ -216,7 +216,7 @@ const roadTex=tex(1024,512,(x,w,h)=>{x.fillStyle='#36383d';x.fillRect(0,0,w,h);g
 const winTex=tex(64,128,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);const r=rng(91);for(let j=2;j<h-4;j+=6)for(let i=3;i<w-4;i+=8)if(r()<.45){x.fillStyle=r()<.7?'#ffd9a0':'#cfe3ff';x.fillRect(i,j,5,3)}},true);
 const glassTex=tex(64,128,(x,w,h)=>{x.fillStyle='#d8dde4';x.fillRect(0,0,w,h);const r=rng(17);for(let j=2;j<h-4;j+=6)for(let i=3;i<w-4;i+=8){x.fillStyle=['#5d738c','#6d849c','#8aa0b6','#4a5c72'][r()*4|0];x.fillRect(i,j,6,4)}},true);
 const glowTex=tex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,238,200,1)');g.addColorStop(.25,'rgba(255,210,140,.5)');g.addColorStop(1,'rgba(255,190,110,0)');x.fillStyle=g;x.fillRect(0,0,64,64)});
-const roadM=bend(new THREE.MeshStandardMaterial({map:roadTex,roughness:.85,metalness:0,envMapIntensity:.5}));
+const roadM=bend(new THREE.MeshStandardMaterial({map:roadTex,roughness:.85,metalness:0,envMapIntensity:.5,emissive:0xffffff,emissiveMap:roadTex,emissiveIntensity:0}));
 const solidM=bend(new THREE.MeshLambertMaterial({vertexColors:true}));
 const winM=bend(new THREE.MeshLambertMaterial({map:glassTex,emissive:0xffffff,emissiveMap:winTex,emissiveIntensity:0,vertexColors:true}));
 const poolM=bend(new THREE.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
@@ -238,18 +238,23 @@ function strip(x0,x1,y,mat,vRep){const g=new THREE.PlaneGeometry(x1-x0,L,1,20);g
 const flat=(c)=>bend(new THREE.MeshLambertMaterial({color:lin(c)}));
 const shoulderM=flat('#6b6a66'),grassM=flat('#47602a'),dirtM=flat('#6f6a58');
 function long(b,w,h,color,x,y){for(let i=0;i<10;i++)b.box(w,h,L/10+.02,color,x,y,i*L/10+L/20)}
+// the W-shaped beam: a profile swept along the whole piece, cut in ten so that it bends
+function armco(b,x,d){const prof=[[0,.50],[-.07,.56],[-.07,.61],[0,.67],[0,.73],[-.07,.79],[-.07,.84],[0,.90]],col=['#c9d0d7','#eef2f5','#c9d0d7','#7d858e','#c9d0d7','#eef2f5','#c9d0d7'];
+ for(let s=0;s<10;s++)for(let i=0;i<prof.length-1;i++){const p=prof[i],q=prof[i+1],dx=(q[0]-p[0])*d,dy=q[1]-p[1],len=Math.hypot(dx,dy);
+  const g=new THREE.BoxGeometry(.018,len+.012,L/10+.02);b.add(g,col[i],x+(p[0]+q[0])/2*d,(p[1]+q[1])/2,s*L/10+L/20,0,0,Math.atan2(-dx,dy))}}
+const railM=bend(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.65,roughness:.38,envMapIntensity:1}));
 function tree(b,r,x,z){const s=.7+r()*.8,g=['#2f5524','#3d6b2b','#4a7a2f','#355e33'][r()*4|0];b.add(new THREE.CylinderGeometry(.14*s,.2*s,2*s,5),'#5a4330',x,s,z);
  if(r()<.55){b.add(new THREE.IcosahedronGeometry(1.7*s,0),g,x,3.1*s,z,r()*6);b.add(new THREE.IcosahedronGeometry(1.15*s,0),g,x+.5*s,4.3*s,z,r()*6)}
  else for(let k=0;k<3;k++)b.add(new THREE.ConeGeometry((1.6-k*.38)*s,2*s,6,1,true),g,x,(2.2+k*1.1)*s,z,r()*6)}
 function block(b,w,x,h,d,color,z){w.box(9,h,d,color,x,h/2,z,0,0,0,[d/14,h/24]);b.box(9.4,.5,d+.4,'#8a8f96',x,h+.25,z)}
 const SIGNS=[['МКАД 12 км','Москва-Сити'],['Химки 7 км','Шереметьево'],['ТТК · Центр','Кутузовский пр.'],['Внуково 9 км','Киевское ш.']];
 const signM=SIGNS.map(([a,c])=>bend(new THREE.MeshBasicMaterial({map:tex(512,192,(x,w,h)=>{x.fillStyle='#1257a8';x.fillRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=8;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#fff';x.textAlign='center';x.font='700 58px system-ui,sans-serif';x.fillText(a,w/2,82);x.font='500 44px system-ui,sans-serif';x.fillText(c+'  ↑',w/2,150)})})));
-function chunk(kind,seed){const r=rng(seed),G=new THREE.Group(),b=bag(),w=bag();
+function chunk(kind,seed){const r=rng(seed),G=new THREE.Group(),b=bag(),w=bag(),m_=bag();
  G.add(strip(-9.4,9.4,0,roadM,12),strip(-HALF-1,-9.4,-.01,shoulderM,12),strip(9.4,HALF+1,-.01,shoulderM,12),
   strip(14.4,33.2,-.05,roadM,12),strip(HALF+1,14.4,-.06,dirtM,12),strip(-90,-HALF-1,-.08,grassM,12),strip(33.2,110,-.08,grassM,12));
  // guard rails on both sides of my carriageway, with posts
- for(const x of[-HALF,HALF]){long(b,.12,.34,'#b9c0c8',x,.72);for(let z=2;z<L;z+=4)b.box(.1,.8,.1,'#7c848d',x+Math.sign(x)*.1,.4,z)}
- long(b,.6,.9,'#b8b6ae',12.4,.45);long(b,.3,.7,'#b9c0c8',33.6,.35);
+ for(const x of[-HALF,HALF]){const d=Math.sign(x);armco(m_,x,d);for(let z=1;z<L;z+=2){m_.box(.07,.92,.12,'#6f767e',x+d*.17,.46,z);m_.box(.12,.14,.1,'#80878f',x+d*.09,.7,z);if(z%8===1)m_.box(.02,.07,.1,x<0?'#f4f4ee':'#ff8a1f',x-d*.075,.7,z)}}
+ long(b,.66,.28,'#a9a79f',12.4,.14);long(b,.42,.3,'#b8b6ae',12.4,.42);long(b,.26,.34,'#c4c2ba',12.4,.73);long(b,.3,.7,'#b9c0c8',33.6,.35);
  // tall double lamps on the median
  const halo=[];for(let z=15;z<L;z+=30){b.add(new THREE.CylinderGeometry(.16,.24,12,7),'#8d949c',12.4,6,z);b.box(8.4,.14,.14,'#8d949c',12.4,11.9,z);
   for(const x of[8.6,16.2]){b.box(.9,.18,.4,'#d9d4c4',x,11.82,z);halo.push(x,11.65,z)}
@@ -267,7 +272,7 @@ function chunk(kind,seed){const r=rng(seed),G=new THREE.Group(),b=bag(),w=bag();
  if(kind===4){const z=60;for(const x of[-11.2,11.2])b.box(.4,7.6,.4,'#8d949c',x,3.8,z);b.box(22.8,.3,.3,'#8d949c',0,7.6,z);b.box(22.8,.3,.3,'#8d949c',0,6.7,z);
   for(const x of[-4.6,4.6]){const s=new THREE.Mesh(new THREE.PlaneGeometry(8,3),signM[r()*4|0]);s.position.set(x,6.9,z-.3);s.rotation.y=Math.PI;G.add(s)}forest(-46,-14,40);forest(38,70,20)}
  if(kind===5){for(let z=14;z<L;z+=36){block(b,w,-34-r()*10,26+r()*26,22,['#e9e2d4','#d4c4b4','#c2cfdc','#e4b9a4'][r()*4|0],z);block(b,w,52+r()*20,20+r()*30,22,['#e9e2d4','#c2cfdc','#d8c7a2'][r()*3|0],z+12)}forest(-24,-14,18);forest(38,48,8)}
- const sm=new THREE.Mesh(b.geo(),solidM);G.add(sm);if(!w.empty)G.add(new THREE.Mesh(w.geo(),winM));
+ const sm=new THREE.Mesh(b.geo(),solidM);G.add(sm);if(!w.empty)G.add(new THREE.Mesh(w.geo(),winM));if(!m_.empty)G.add(new THREE.Mesh(m_.geo(),railM));
  G.traverse(o=>{o.frustumCulled=false;o.matrixAutoUpdate=false;o.updateMatrix()});G.matrixAutoUpdate=true;roadRecv(G);return G}
 function roadRecv(G){G.children[0].receiveShadow=true}
 const KINDS=6,SLOTS=9;const pool=[];
@@ -294,7 +299,7 @@ const M4=new THREE.Matrix4();
 function placeOncoming(dt,s0){oncoming.forEach((o,i)=>{o.s-=o.v*dt;if(o.s<s0-40)o.s+=1100;const z=o.s-s0;M4.makeTranslation(o.x,0,z);onc.setMatrixAt(i,M4);for(const k of[0,1])oncGlow.setMatrixAt(i*2+k,M4.makeTranslation(o.x+(k?.6:-.6),.85,z-2.35))});onc.instanceMatrix.needsUpdate=oncGlow.instanceMatrix.needsUpdate=true}
 function applyLook(o){NOW=o;U.top.value.copy(o.t);U.hor.value.copy(o.h);U.sc.value.copy(o.s);U.sd.value.set(...o.sd).normalize();U.st.value=o.st;
  sun.color.copy(o.s);sun.intensity=o.si;hemi.color.copy(o.hs);hemi.groundColor.copy(o.hg);hemi.intensity=o.hi;S.fog.color.copy(o.h);
- winM.emissiveIntensity=o.win*.9;cityM.color.copy(o.city);cityW.opacity=o.win*.8;poolM.opacity=o.glow*.42;haloM.opacity=o.glow;oncGlow.material.opacity=Math.max(.25,o.glow);lamps.forEach(l=>l.intensity=o.lamp*.8)}
+ winM.emissiveIntensity=o.win*.9;roadM.emissiveIntensity=o.st*.55+o.win*(1-o.st)*.1;shoulderM.emissive.copy(shoulderM.color).multiplyScalar(o.st*.14);cityM.color.copy(o.city);cityW.opacity=o.win*.8;poolM.opacity=o.glow*.42;haloM.opacity=o.glow;oncGlow.material.opacity=Math.max(.25,o.glow);lamps.forEach(l=>l.intensity=o.lamp*.8)}
 
 const lod=k=>{k.swaps.forEach(([o,hi,lo])=>o.geometry=lo);k.hiOnly.forEach(o=>o.visible=false);k.loOnly.forEach(o=>o.visible=true)};
 const lamps=[-.65,.65].map(a=>{const l=new THREE.SpotLight(0xfff1cc,0,90,.45,.5,1);l.position.set(a,.9,2.2);l.target.position.set(a,0,22);car.add(l,l.target);return l});
@@ -311,7 +316,23 @@ function vehicle(t){const body=bag(),det=bag(),tail=bag();const W_=t.w,half=t.le
  for(const z of t.axle)for(const x of[-1,1]){det.add(new THREE.CylinderGeometry(t.wr,t.wr,.26,16),'#101114',x*(W_/2-.1),t.wr,z,0,0,Math.PI/2);det.add(new THREE.CylinderGeometry(t.wr*.62,t.wr*.62,.02,12),'#aeb4bd',x*(W_/2+.04),t.wr,z,0,0,Math.PI/2);det.add(new THREE.CylinderGeometry(t.wr*.2,t.wr*.2,.03,8),'#50565f',x*(W_/2+.05),t.wr,z,0,0,Math.PI/2)}
  det.box(W_-.04,.22,.14,'#1a1c20',0,.44,-half+.04);det.box(W_-.04,.2,.14,'#1a1c20',0,.42,half-.04);det.box(.52,.13,.03,'#eef0f2',0,t.ly-.2,-half-.03);
  for(const x of[-1,1]){tail.box(.36,.15,.05,'#ff2418',x*(W_/2-.3),t.ly,-half-.02);det.box(.34,.14,.05,'#fdf6e0',x*(W_/2-.32),t.ly,half+.02);det.box(.2,.14,.26,'#1a1c20',x*(W_/2+.09),t.my,t.mz)}
- return{body:body.geo(),det:det.geo(),tail:tail.geo(),len:t.len,w:W_,heavy:t.heavy}}
+ const geo=[body.geo(),det.geo(),tail.geo()],pts=[];for(const g of geo){const a=g.attributes.position;for(let i=0;i<a.count;i++){const y=a.getY(i);if(y>.2&&y<t.my-.14)pts.push([Math.max(-W_/2,Math.min(W_/2,a.getX(i))),a.getZ(i)])}}
+ return{body:geo[0],det:geo[1],tail:geo[2],hull:hullOf(pts),len:t.len,w:W_,heavy:t.heavy}}
+// the outline of a car seen from above, taken from its own shape: collisions use exactly this, not a box
+function hullOf(pts){pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=list=>{const h=[];for(const p of list){while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h};
+ const h=half(pts).concat(half([...pts].reverse()));
+ // drop corners that hardly change the shape
+ while(h.length>8){let best=-1,bv=.02;for(let i=0;i<h.length;i++){const a=h[(i+h.length-1)%h.length],b=h[i],c=h[(i+1)%h.length],d=Math.abs(cr(a,b,c))/(Math.hypot(c[0]-a[0],c[1]-a[1])||1);if(d<bv){bv=d;best=i}}if(best<0)break;h.splice(best,1)}return h}
+function place(h,x,z,a){const si=Math.sin(a),co=Math.cos(a);return h.map(p=>[x+p[0]*co+p[1]*si,z-p[0]*si+p[1]*co])}
+// separating axes of two convex outlines: how deep they overlap (and which way out), or how far apart they are
+function touch(A,B,cx,cz){let pen=1e9,nx=0,nz=1,gap=0;for(const P of[A,B])for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];let ux=q[1]-p[1],uz=p[0]-q[0];const l=Math.hypot(ux,uz);if(l<1e-6)continue;ux/=l;uz/=l;
+  let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const v of A){const d=v[0]*ux+v[1]*uz;if(d<a0)a0=d;if(d>a1)a1=d}for(const v of B){const d=v[0]*ux+v[1]*uz;if(d<b0)b0=d;if(d>b1)b1=d}
+  const o=Math.min(a1-b0,b1-a0);if(o<=0){if(-o>gap)gap=-o;pen=0}else if(o<pen){pen=o;const k=cx*ux+cz*uz<0?-1:1;nx=ux*k;nz=uz*k}}return{pen,nx,nz,gap}}
+const hulls=new Map();let lag=0;
+function playerHull(){let h=hulls.get(curCar);if(h)return h;const k=cars[curCar];if(!k)return[[-.93,-2.3],[.93,-2.3],[.93,2.3],[-.93,2.3]];
+ const b=k.body,keep=b.rotation.clone();b.rotation.set(0,0,0);b.updateWorldMatrix(true,true);const inv=new THREE.Matrix4().copy(b.parent?b.parent.matrixWorld:new THREE.Matrix4()).invert(),m=new THREE.Matrix4(),v=new THREE.Vector3(),pts=[];
+ b.traverse(o=>{const a=o.isMesh&&o.geometry.attributes.position;if(!a)return;m.multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m);if(v.y>.25&&v.y<.85)pts.push([v.x,v.z])}});
+ b.rotation.copy(keep);b.updateWorldMatrix(true,true);h=hullOf(pts);if(h.length<3)h=[[-.93,-2.3],[.93,-2.3],[.93,2.3],[-.93,2.3]];hulls.set(curCar,h);return h}
 const TYPES=[
  {len:4.6,w:1.86,wr:.34,axle:[-1.42,1.42],ly:.88,my:1.02,mz:.9, // saloon
   paint:[[[-2.3,.38],[2.3,.38],[2.3,.72],[2.05,.84],[.95,.98],[-1.55,1.02],[-2.25,.96],[-2.3,.7]]],
@@ -344,27 +365,44 @@ const blobG=new THREE.PlaneGeometry(1,1);blobG.rotateX(-Math.PI/2);const blobs=i
 let traffic=[],nextWave=0,R_=Math.random;
 // keep-left is quicker, like on a real highway
 const laneSpeed=l=>10+l*2;
-const PATTERNS=[[[0,0]],[[0,0],[1,14]],[[0,0],[2,0]],[[0,0],[1,11],[2,22]],[[0,22],[1,11],[2,0]],[[0,0],[1,12],[2,24],[3,36]],[[0,14],[1,0],[2,14]],[[0,0],[1,0],[3,0],[4,0]],[[0,0],[2,0],[4,0]],[[1,0],[2,0],[3,13]],[[0,0],[0,16],[1,8]]];
+const PATTERNS=[
+ [[0,0],[2,0],[4,0],[1,20],[3,20],[0,40],[2,40],[4,40]], // checkerboard
+ [[0,0],[1,0],[3,0],[4,0],[0,28],[2,28],[3,28],[4,28]], // two gates, the gap one lane over
+ [[0,0],[1,16],[2,32],[3,48]], // stairs
+ [[1,0],[3,0],[1,14],[3,14],[1,28],[3,28]], // a corridor between two columns
+ [[0,0],[1,0],[2,22],[3,22],[0,44],[1,44]], // zigzag of pairs
+ [[0,0],[2,13],[4,4],[1,30],[3,37]],
+ [[1,0],[2,8]],[[0,0],[2,0]],[[0,0]]];
 function typePick(lane){const r=R_();return lane<2&&r<.3?(R_()<.5?4:r<.15?5:3):r<.5?0:r<.68?1:r<.88?2:3}
-function addCar(lane,s){if(lane<0||lane>4)return;const type=typePick(lane),T_=TYPES[type];
+function addCar(lane,s,pace){if(lane<0||lane>4)return;const type=typePick(lane),T_=TYPES[type];
  if(traffic.filter(o=>o.type===type).length>=MAXN)return;
  for(const o of traffic)if((o.lane===lane||o.to===lane)&&Math.abs(o.s-s)<(o.len+T_.len)/2+9)return;
  if(freeLanes(s,null,lane)===0)return;
- const v=laneSpeed(lane)+(R_()-.5)*3.2-(T_.heavy?2:0);
- traffic.push({type,lane,to:lane,x:laneX(lane),s,v,base:v,len:T_.len,w:T_.w,heavy:T_.heavy,col:CAR_COL[R_()*CAR_COL.length|0],near:false,blink:0,think:2+R_()*8,a:0,w_:0,vl:0,loose:false,wreck:false,calm:0,m:[1400,1250,2100,2600,9000,11000][type],sly:false})}
+ const v=pace||laneSpeed(lane);
+ if(deadEnd(s-60,s+60,null,0,{s,lane,len:T_.len})>=0)return;
+ traffic.push({type,lane,to:lane,x:laneX(lane),s,v,base:v,len:T_.len,w:T_.w,heavy:T_.heavy,col:CAR_COL[R_()*CAR_COL.length|0],near:false,blink:0,think:6+R_()*20,a:0,w_:0,vl:0,loose:false,wreck:false,calm:0,m:[1400,1250,2100,2600,9000,11000][type],sly:false})}
 function spawn(upTo){while(nextWave<upTo){const hard=Math.min(1,me.s/8000),p=PATTERNS[R_()*PATTERNS.length|0],w=Math.max(...p.map(q=>q[0]))+1,off=R_()*(6-w)|0,flip=R_()<.5;
- for(const[l,d]of p)addCar(off+(flip?w-1-l:l),nextWave+d);
+ /* one pace for the formations, so they hold and do not run into each other; singles are quicker */const pace=p.length===1?14.5+R_()*2.5:12.5+R_()*.4;for(const[l,d]of p)addCar(off+(flip?w-1-l:l),nextWave+d,pace);
  nextWave+=Math.max(...p.map(q=>q[1]))+30-hard*10+R_()*24}}
+// is there a way through for a car weaving at speed? The road is cut into 6 m slices; from a free lane one may
+// move one lane over per slice, and only if the new lane is free in this slice and the one before.
+// Returns the distance where every way ends, or -1. (o,l): pretend car o also takes lane l; extra: one more car
+function deadEnd(s0,s1,o,l,extra){const B=6,n=Math.ceil((s1-s0)/B),used=new Array(n).fill(0);
+ const put=(p,mask)=>{const h=p.len/2+1.5,a=Math.max(0,Math.floor((p.s-h-s0)/B)),b=Math.min(n-1,Math.floor((p.s+h-s0)/B));for(let i=a;i<=b;i++)used[i]|=mask};
+ for(const p of traffic){if(p.s<s0-12||p.s>s1+12)continue;let m=1<<p.lane|1<<p.to;if(p===o)m|=1<<l;if(p.loose)m|=1<<laneOf(p.x-extX(p)+.3)|1<<laneOf(p.x+extX(p)-.3);put(p,m)}
+ if(extra)put(extra,1<<extra.lane);
+ let prev=31&~used[0],reach=prev;for(let i=1;i<n;i++){const free=31&~used[i];reach=(reach&free)|(((reach<<1)|(reach>>1))&free&prev);if(!reach)return s0+i*B;prev=free}return-1}
 // every car keeps its distance, overtakes slower ones, changes lane (mostly with a signal) and never completes a wall
 // is lane l clear enough for o to move in: nobody alongside, nobody closing from behind, not on top of the player
 function canMove(o,l,byLane,sly){if(l<0||l>4)return false;const rel=o.s-me.s;if(Math.abs(laneX(l)-me.x)<2.6&&rel<(sly?24:14)&&rel>-12)return false;
- for(const p of byLane[l]){const d=p.s-o.s,room=(p.len+o.len)/2;if(d>-room-6-Math.max(0,p.v-o.v)*(o.v<5?.5:1.5)&&d<room+7+Math.max(0,o.v-p.v))return false}return freeLanes(o.s,o,l)>1&&freeLanes(o.s+11,o,l)>1&&freeLanes(o.s-9,o,l)>0}
-function move(o,l){o.sly=R_()<.22;o.to=l;o.blink=o.sly?.9:0;o.think=3+R_()*8}
-function driveTraffic(dt){const byLane=[[],[],[],[],[]];for(const o of traffic){byLane[o.lane].push(o);if(o.to!==o.lane)byLane[o.to].push(o)}
+ for(const p of byLane[l]){const d=p.s-o.s,room=(p.len+o.len)/2;if(d>-room-6-Math.max(0,p.v-o.v)*(o.v<5?.5:1.5)&&d<room+7+Math.max(0,o.v-p.v))return false}return freeLanes(o.s,o,l)>1&&freeLanes(o.s+11,o,l)>1&&freeLanes(o.s-9,o,l)>0&&deadEnd(o.s-55,o.s+65,o,l)<0}
+function move(o,l){o.sly=R_()<.22;o.to=l;o.blink=o.sly?.9:0;o.think=10+R_()*15;moveT=2.5}
+let moveT=0,openT=0;
+function driveTraffic(dt){moveT-=dt;openT-=dt;const byLane=[[],[],[],[],[]];for(const o of traffic){byLane[o.lane].push(o);if(o.to!==o.lane)byLane[o.to].push(o)}
  for(const l of byLane)l.sort((a,b)=>a.s-b.s);
  for(const o of traffic){if(o.loose){o.lv=0;slide(o,dt);continue}
   const px0=o.x;o.vl*=Math.exp(-4*dt);o.w_*=Math.exp(-4*dt);
-  let want=o.base,slow=null;if(o.open>0){o.open-=dt;want=o.base+7}
+  let want=o.base,slow=null;if(o.open>0){o.open-=dt;want=o.base+9}
   // about to fill the last free lane: hang back instead
   else if(o.s>me.s+12&&o.to===o.lane&&freeLanes(o.s+9,o,o.lane)===0){for(const p of traffic)if(p!==o&&p.lane!==o.lane&&p.s>=o.s&&p.s<o.s+24)want=Math.min(want,p.v-3)}
   for(const l of o.to===o.lane?[o.lane]:[o.lane,o.to]){const n=byLane[l].find(p=>p!==o&&p.s>o.s);if(n){const gap=n.s-o.s-(n.len+o.len)/2;if(gap<26&&n.v<o.base-1.5)slow=n;if(gap<14)want=Math.min(want,n.v-(8-gap)*.4);if(gap<.6&&!n.loose){o.s=n.s-(n.len+o.len)/2-.6;o.v=Math.min(o.v,n.v)}}}
@@ -372,13 +410,18 @@ function driveTraffic(dt){const byLane=[[],[],[],[],[]];for(const o of traffic){
   o.v+=Math.max(-14*dt,Math.min((o.open>0?8:3)*dt,want-o.v));o.v=Math.max(0,o.v);o.s+=o.v*dt;
   if(o.to!==o.lane){if(o.blink<.9)o.blink+=dt;else{const tx=laneX(o.to),d=tx-o.x;o.x+=Math.sign(d)*Math.min(Math.abs(d),(o.sly?3:2.2)*dt*Math.min(1,Math.max(o.v,2.5)/8));if(Math.abs(o.x-tx)<.02){o.x=tx;o.lane=o.to;o.blink=0}}}
   else{const off=laneX(o.lane)-o.x;if(Math.abs(off)>.02)o.x+=Math.sign(off)*Math.min(Math.abs(off),1.6*dt*Math.min(1,o.v/8));
-   o.think-=dt;if(o.think<0&&o.s-me.s>16){o.think=1+R_()*3;
+   o.think-=dt;if(o.think<0&&o.s-me.s>16&&moveT<=0){o.think=3+R_()*5;
     // stuck behind somebody slower: go round, to the left first; otherwise now and then just for a change
-    if(slow||R_()<.3){const first=slow?1:R_()<.5?1:-1;for(const l of[o.lane+first,o.lane-first])if((!o.heavy||l<3)&&canMove(o,l,byLane,false)){move(o,l);byLane[l].push(o);byLane[l].sort((a,b)=>a.s-b.s);break}}}}
+    if(R_()<(slow?.35:.05)){const first=slow?1:R_()<.5?1:-1;for(const l of[o.lane+first,o.lane-first])if((!o.heavy||l<3)&&canMove(o,l,byLane,false)){move(o,l);byLane[l].push(o);byLane[l].sort((a,b)=>a.s-b.s);break}}}}
   o.lv=(o.x-px0)/Math.max(dt,1e-4)}
  bumpTraffic();
- // if all five lanes are taken side by side, one car speeds away and opens a hole
- for(const o of traffic){const rel=o.s-me.s;if(rel<8||rel>320)continue;if(freeLanes(o.s)===0){const near=traffic.filter(p=>!p.loose&&Math.abs(p.s-o.s)<15);let best=null;for(const p of near){const ahead=traffic.find(q=>q!==p&&q.lane===p.lane&&q.s>p.s&&q.s-p.s<40);const sc=(ahead?0:100)+p.s-o.s;if(!best||sc>best.sc)best={p,sc}}if(best){best.p.open=2.5;if(byLane[best.p.lane].some(q=>q!==best.p&&q.s>best.p.s&&q.s-best.p.s<22))for(const q of byLane[best.p.lane])if(q.s>best.p.s&&q.s-best.p.s<60)q.open=2.5}}}}
+ // should the road ahead still close up (cars drive at different speeds), a car at the blockage speeds off
+ if(openT<=0){openT=.25;
+  // far away (barely visible) a car that would close the last way is simply taken off the road
+  for(let k=0;k<6;k++){const at=deadEnd(me.s+300,me.s+620);if(at<0)break;let i=-1,bd=1e9;traffic.forEach((p,j)=>{const d=Math.abs(p.s-at);if(p===bot)return;if(p.s>me.s+350&&!p.loose&&d<bd){bd=d;i=j}});if(i<0||bd>20)break;traffic.splice(i,1)}
+  // nearer it speeds off instead
+  const at=deadEnd(me.s+6,me.s+340);if(at>=0){let best=null,bs=-1e9;for(const p of traffic){if(p.loose||Math.abs(p.s-at)>16)continue;let d=60;for(const q of traffic)if(q!==p&&q.lane===p.lane&&q.s>p.s)d=Math.min(d,q.s-p.s);const sc=d+(p.s-at)*.5;if(sc>bs){bs=sc;best=p}}
+   if(best){best.open=4;for(const q of traffic)if(q.lane===best.lane&&q.s>best.s&&q.s-best.s<90)q.open=4}}}}
 // ---- a car that has been hit: slides, spins, scrapes the rails; recovers if it is still roughly straight ----
 const laneOf=x=>Math.max(0,Math.min(4,Math.round(x/LANE)+2));
 function slide(o,dt){o.s+=o.v*dt;o.x+=o.vl*dt;o.a+=o.w_*dt;o.w_*=Math.exp(-1.3*dt);o.vl-=Math.sign(o.vl)*Math.min(Math.abs(o.vl),7*dt);
@@ -401,7 +444,7 @@ function freeLanes(s,o,l){const used=[0,0,0,0,0];for(const p of traffic){if(p!==
 const Q=new THREE.Quaternion(),E=new THREE.Euler(),P3=new THREE.Vector3(),S3=new THREE.Vector3(1,1,1);
 function drawTraffic(){const n=TYPES.map(()=>0);let b=0;
  for(const o of traffic){const z=o.s-me.s;if(z<-14||z>620)continue;const i=n[o.type]++,m=IM[o.type];
-  E.set(0,o.loose?o.a:o.to!==o.lane&&o.blink>=.9?Math.sign(laneX(o.to)-o.x)*.07:0,0);M4.compose(P3.set(o.x,0,z),Q.setFromEuler(E),S3);m.body.setMatrixAt(i,M4);m.det.setMatrixAt(i,M4);m.tail.setMatrixAt(i,M4);m.body.setColorAt(i,o.col);
+  E.set(0,lean(o),0);M4.compose(P3.set(o.x,0,z),Q.setFromEuler(E),S3);m.body.setMatrixAt(i,M4);m.det.setMatrixAt(i,M4);m.tail.setMatrixAt(i,M4);m.body.setColorAt(i,o.col);
   M4.compose(P3.set(o.x,.03,z),Q,S3.set(o.w*1.35,1,o.len*1.2));/* the shadow turns with the car */blobs.setMatrixAt(b++,M4);S3.set(1,1,1)}
  IM.forEach((m,t)=>{for(const k of[m.body,m.det,m.tail]){k.count=n[t];k.instanceMatrix.needsUpdate=true}m.body.instanceColor.needsUpdate=true});
  blobs.count=b;blobs.instanceMatrix.needsUpdate=true;
@@ -423,6 +466,8 @@ else if(cnt){const tail=(skk-cnt+SK)%SK;if(now-skt[tail]>life){skp.fill(0,tail*7
 clear(){skp.fill(0);const a=skg.attributes.position;a.updateRange.offset=0;a.updateRange.count=-1;a.needsUpdate=true;skk=cnt=0;skprev.fill(null)}}}
 
 const SKID=marks(0x050505,.5,400,9,.03);
+// how a traffic car is turned on the screen
+const lean=o=>o.loose?o.a:o.to!==o.lane&&o.blink>=.9?Math.sign(laneX(o.to)-o.x)*.07:0;
 // ---- the player ----
 const CRUISE=60/3.6,M_=1400,IZ=2300,AF=1.3,BR=1.35,G=9.81;
 const me={s:0,x:0,h:0,vx:0,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,yaw:0,ax:0,ay:0,beta:0,i:0,wood:0};
@@ -480,15 +525,17 @@ function step(dt){const c=me;c.clock+=dt;c.yaw*=Math.exp(-9*dt);hurtT-=dt;
  let si=Math.sin(c.h),co=Math.cos(c.h);c.x+=(si*c.vx+co*c.vy)*dt;c.s+=(co*c.vx-si*c.vy)*dt;
  c.maxS=Math.max(c.maxS,c.s);if(c.s<c.maxS-16){c.s=c.maxS-16;if(c.vx<0){c.vx=0;toast('Назад дальше нельзя')}}
  // the rails
- const lim=HALF-.14-(Math.abs(co)*.95+Math.abs(si)*2.3);c.scrape=0;
+ let lim=HALF-.14;{let e=0;for(const p of place(playerHull(),0,0,c.h))e=Math.max(e,Math.abs(p[0]));lim-=e}c.scrape=0;
  if(Math.abs(c.x)>lim){const sd=Math.sign(c.x),vin=(si*c.vx+co*c.vy)*sd;c.x=sd*lim;endSlide();si=Math.sin(c.h);co=Math.cos(c.h);if(vin>0){hurt(vin*1.3,sd*.9,(Math.random()-.3)*2);const h0=c.h;c.h=-sd*Math.min(.06,vin*.01);c.yaw+=h0-c.h;c.vy=0;c.r=0;c.vx*=1-Math.min(.2,vin*.015)}
   if(Math.abs(c.vx)>6){c.scrape=Math.min(1,Math.abs(c.vx)/25);c.vx*=1-dt*.12}}
- // other cars: push apart along the shorter way; both get the blow, each by its own weight
- for(const o of traffic){const dz=o.s-c.s;if(Math.abs(dz)>14){continue}const dx=o.x-c.x,myX=(Math.abs(co)*1.86+Math.abs(si)*4.6)/2,myZ=(Math.abs(co)*4.6+Math.abs(si)*1.86)/2,ox=myX+extX(o)-Math.abs(dx),oz=myZ+extZ(o)-Math.abs(dz);
-  if(ox>0&&oz>0){o.near=true;combo=0;
-   const side=ox<oz*.6,n=Math.sign(side?dx:dz)||1;let wx=si*c.vx+co*c.vy,wz=co*c.vx-si*c.vy;const rel=side?(wx-(o.loose?o.vl:o.lv||0))*n:(wz-o.v)*n,share=o.m/(M_+o.m);
+ // other cars: the real outlines, turned the way the cars are drawn
+ const mine=place(playerHull(),c.x,0,c.h+c.yaw);let ex=0,ez=0;for(const p of mine){ex=Math.max(ex,Math.abs(p[0]-c.x));ez=Math.max(ez,Math.abs(p[1]))}
+ for(const o of traffic){const oz=o.s-o.v*lag-c.s;if(Math.abs(oz)>14){continue}const dz=oz,dx=o.x-c.x;let t=null;
+  if(Math.abs(dx)<ex+extX(o)+.6&&Math.abs(dz)<ez+extZ(o)+.6)t=touch(mine,place(TYPES[o.type].hull,o.x,dz,lean(o)),dx,dz);
+  if(t&&t.pen>0){o.near=true;combo=0;
+   const side=Math.abs(t.nx)>Math.abs(t.nz),comp=side?t.nx:t.nz,n=Math.sign(comp)||1;let wx=si*c.vx+co*c.vy,wz=co*c.vx-si*c.vy;const rel=side?(wx-(o.loose?o.vl:o.lv||0))*n:(wz-o.v)*n,share=o.m/(M_+o.m);
    // overlap is shared out: a light car gives way, a lorry hardly
-   const d=side?ox:oz;if(side){c.x-=n*d*share;o.x+=n*d*(1-share)}else{c.s-=n*d*share;o.s+=n*d*(1-share);c.maxS=Math.min(c.maxS,c.s+16)}
+   const d=t.pen/Math.max(.7,Math.abs(comp));if(side){c.x-=n*d*share;o.x+=n*d*(1-share)}else{c.s-=n*d*share;o.s+=n*d*(1-share);c.maxS=Math.min(c.maxS,c.s+16)}
    if(!o.loose&&o.to!==o.lane){if(Math.abs(o.x-laneX(o.to))<Math.abs(o.x-laneX(o.lane)))o.lane=o.to;else o.to=o.lane}
    if(rel>0){const j=1.25*rel/(1/M_+1/o.m),jx=side?n*j:-j*.3*Math.max(-1,Math.min(1,(c.x-o.x)/1.8)),jz=side?(wz-o.v)*Math.min(M_,o.m)*.05:n*j;
     // where the two touch, seen from the other car: that decides how it spins
@@ -496,9 +543,9 @@ function step(dt){const c=me;c.clock+=dt;c.yaw*=Math.exp(-9*dt);hurtT-=dt;
     knock(o,jx,jz,px,pz);wx-=jx/M_;wz-=jz/M_;
     hurt(rel*(side?2.2:.95)*Math.min(1.35,2*share),side?n*.9:(Math.random()-.5)*1.4,side?Math.max(-2.2,Math.min(2.2,dz*.5)):n*2.2);
     c.vx=co*wz+si*wx;c.vy=co*wx-si*wz;endSlide();si=Math.sin(c.h);co=Math.cos(c.h);c.r+=(side?-n*Math.sign(dz||1)*Math.min(1,rel*.12):(Math.random()-.5)*Math.min(.6,rel*.03))}
-   if(side&&Math.abs(o.x)>HALF-extX(o)-.14){c.x-=n*ox*(1-share)}}
+   if(side&&Math.abs(o.x)>HALF-extX(o)-.14){c.x-=n*d*(1-share)}}
   // a close pass at speed pays - but only once the other car is wholly behind and was never touched
-  if(!o.near){const gap=Math.abs(dx)-extX(o)-.93,len=extZ(o)+2.3;
+  if(!o.near){const len=extZ(o)+ez,gap=t&&Math.abs(dz)<len?t.gap:Math.abs(dx)-extX(o)-ex;
    if(Math.abs(dz)<len&&gap>0&&gap<1.25&&c.vx-o.v>4&&gap<(o.pass??9)){o.pass=gap;o.passV=c.vx-o.v}
    if(dz>len+.5)o.pass=undefined;
    if(dz<-len-2&&o.pass!==undefined){o.near=true;combo=comboT>0?combo+1:1;comboT=3.5;const pts=Math.round((60+(1.25-o.pass)*80+o.passV*3)*Math.min(5,combo)/10)*10;bonus+=pts;pop('Впритирку +'+pts+(combo>1?'  ×'+Math.min(5,combo):''));SFX.whoosh()}}}
@@ -517,7 +564,7 @@ function driveBot(dt){const b=bot,B=BOTS[botLv];b.think-=dt;b.hurt-=dt;
 }
 // ---- start, finish, screen ----
 let best=0;try{best=+localStorage.getItem('traffic-best')||0}catch(e){}
-function reset(){repair();SKID.clear();Object.assign(me,{s:0,x:laneX(2),h:0,vx:CRUISE,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,sla:0,yaw:0,ax:0,ay:0,beta:0,out:false,block:false,lazy:0,same:0});score=bonus=combo=comboT=0;over=false;traffic=[];nextWave=42;R_=rng(1+(Math.random()*1e6|0));oncoming.forEach((o,i)=>o.s=i*42+Math.random()*30);spawn(700);
+function reset(){repair();lag=0;moveT=openT=0;SKID.clear();Object.assign(me,{s:0,x:laneX(2),h:0,vx:CRUISE,vy:0,r:0,steer:0,dmg:0,n:3,hit:0,clock:0,maxS:0,scrape:0,dd:0,sl:0,sla:0,yaw:0,ax:0,ay:0,beta:0,out:false,block:false,lazy:0,same:0});score=bonus=combo=comboT=0;over=false;traffic=[];nextWave=42;R_=rng(1+(Math.random()*1e6|0));oncoming.forEach((o,i)=>o.s=i*42+Math.random()*30);spawn(700);
  if(bot){S.remove(bot.g);bot=null}for(const e of shown)S.remove(e.g);shown.length=0;tK=1;tHour=0;setLook(0)}
 let tHour=0,tK=1,tFrom=null,tStep=0;
 function setLook(k){tHour=k;tK=1;applyLook(mixL(LOOK[k],LOOK[k],0));newEnv()}
@@ -530,8 +577,8 @@ function hud(){const c=me;let t=(c.maxS/1000).toFixed(2)+' км\n'+score+' оч�
  $('score').innerHTML='';$('score').textContent=t;$('spd').textContent=Math.round(Math.abs(c.vx)*3.6);$('nbar').style.width=c.n/3*100+'%'}
 const cam=new THREE.Vector3(),look=new THREE.Vector3();let acc_=0,last=performance.now(),first=true,bt=0;
 function tick(dt){
- if(!paused){if(!over&&dt>0){const n=Math.ceil(dt*120-.01)||1;for(let i=0;i<n;i++)step(dt/n)}
-  spawn(me.s+600);driveTraffic(dt);for(let i=traffic.length-1;i>=0;i--)if(traffic[i].s<me.s-60)traffic.splice(i,1);
+ if(!paused){if(!over&&dt>0){spawn(me.s+600);driveTraffic(dt);const n=Math.ceil(dt*120-.01)||1;for(let i=0;i<n;i++){lag=dt*(n-1-i)/n;step(dt/n)}lag=0}else driveTraffic(dt);
+  for(let i=traffic.length-1;i>=0;i--)if(traffic[i].s<me.s-60)traffic.splice(i,1);
   if(bot)driveBot(dt);hours(dt);if(!over&&me.dmg>=100&&Math.abs(me.vx)<2)finish()}
  // the road ahead bends gently now and then
  bt=me.s;const k=Math.sin(bt/310)*Math.sin(bt/470+1.7)*Math.sin(bt/1300);BEND.value=Math.sign(k)*Math.max(0,Math.abs(k)-.25)*.00034;
@@ -590,7 +637,7 @@ if(hit&&b.contains(hit)){e.preventDefault();b.click()}},{passive:false})}
 
 document.addEventListener('visibilitychange',()=>{if(SFX.ac)document.hidden?SFX.ac.suspend():SFX.ac.resume()});
 buildWorld();reset();
-window.__t={R,S,C,me,key,step,tick,reset,start,pick,get traffic(){return traffic},get bot(){return bot},freeLanes,BEND,IM,set over(v){over=v},get over(){return over},shown,setLook,set botLv(v){botLv=v},render(){R.render(S,C)}};
+window.__t={R,S,C,me,key,step,tick,reset,start,pick,get traffic(){return traffic},get bot(){return bot},freeLanes,deadEnd,BEND,IM,set over(v){over=v},get over(){return over},shown,setLook,set botLv(v){botLv=v},render(){R.render(S,C)}};
 requestAnimationFrame(frame);
 {let i=0;try{i=+localStorage.getItem('car')||0}catch(e){}pick([0,1,2].includes(i)?i:0).catch(e=>{console.error(e);$('msg').textContent='Не получилось загрузить машину. Проверьте интернет.'})}
 
