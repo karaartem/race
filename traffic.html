@@ -296,7 +296,7 @@ const onc=new THREE.InstancedMesh((()=>{const b=bag();b.box(1.9,.7,4.4,'#6b7280'
 const oncGlow=(()=>{const m=haloM.clone();m.onBeforeCompile=haloM.onBeforeCompile;const q=quads(m,.9,52);q.count=52;return q})();
 onc.frustumCulled=false;S.add(onc);const oncoming=[...Array(26)].map((_,i)=>({s:i*42+Math.random()*30,x:laneX(i%5)*1+23.8,v:22+Math.random()*12}));
 const M4=new THREE.Matrix4();
-function placeOncoming(dt,s0){oncoming.forEach((o,i)=>{o.s-=o.v*dt;o.roll=((o.roll||0)+12*dt)%6283;if(o.s<s0-40)o.s+=1100;const z=o.s-s0;M4.makeTranslation(o.x,0,z);onc.setMatrixAt(i,M4);for(const k of[0,1])oncGlow.setMatrixAt(i*2+k,M4.makeTranslation(o.x+(k?.5:-.5),.63,z-2.34))});onc.instanceMatrix.needsUpdate=oncGlow.instanceMatrix.needsUpdate=true}
+function placeOncoming(dt,s0){oncoming.forEach((o,i)=>{o.s-=o.v*dt;o.roll=((o.roll||0)+9*dt)%6283;if(o.s<s0-40)o.s+=1100;const z=o.s-s0;M4.makeTranslation(o.x,0,z);onc.setMatrixAt(i,M4);for(const k of[0,1])oncGlow.setMatrixAt(i*2+k,M4.makeTranslation(o.x+(k?.5:-.5),.63,z-2.34))});onc.instanceMatrix.needsUpdate=oncGlow.instanceMatrix.needsUpdate=true}
 function applyLook(o){NOW=o;U.top.value.copy(o.t);U.hor.value.copy(o.h);U.sc.value.copy(o.s);U.sd.value.set(...o.sd).normalize();U.st.value=o.st;
  sun.color.copy(o.s);sun.intensity=o.si;hemi.color.copy(o.hs);hemi.groundColor.copy(o.hg);hemi.intensity=o.hi;S.fog.color.copy(o.h);
  winM.emissiveIntensity=o.win*.9;roadM.emissiveIntensity=o.st*.55+o.win*(1-o.st)*.1;shoulderM.emissive.copy(shoulderM.color).multiplyScalar(o.st*.14);cityM.color.copy(o.city);cityW.opacity=o.win*.8;poolM.opacity=o.glow*.42;haloM.opacity=o.glow;oncGlow.material.opacity=Math.max(.25,o.glow);lamps.forEach(l=>l.intensity=o.lamp*.8)}
@@ -318,9 +318,8 @@ function face(ring,z,front){const P=[],c=[0,ring.reduce((s,p)=>s+p[1],0)/ring.le
  const t=[[c[0],c[1]],[a[0],a[1]],[b[0],b[1]]];const n=(t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[1][1]-t[0][1])*(t[2][0]-t[0][0]);if((n>0)!==front)t.reverse();for(const p of[t[0],t[1],t[2]])P.push(p[0],p[1],z)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.computeVertexNormals();return g}
 // glass: sky caught in the upper part, a dark rubber seal around
-const carGlassTex=tex(256,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#a9bfd3');g.addColorStop(.35,'#647f99');g.addColorStop(.7,'#2f4154');g.addColorStop(1,'#1d2834');x.fillStyle=g;x.fillRect(0,0,256,128);
- const h=x.createLinearGradient(60,128,190,40);h.addColorStop(0,'rgba(235,245,255,0)');h.addColorStop(.5,'rgba(235,245,255,.11)');h.addColorStop(1,'rgba(235,245,255,0)');x.fillStyle=h;x.fillRect(0,0,256,128);
- x.strokeStyle='#05070a';x.lineWidth=7;x.strokeRect(1,1,254,126)});
+const carGlassTex=tex(64,128,x=>{const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#5d7086');g.addColorStop(.3,'#35465a');g.addColorStop(.55,'#1b2531');g.addColorStop(1,'#10161e');x.fillStyle=g;x.fillRect(0,0,64,128);
+ x.strokeStyle='#05070a';x.lineWidth=5;x.strokeRect(-4,1,72,126)});
 const DARK='#0d0f12',PLASTIC='#1b1e22',CHROME='#c3c9d0';
 function wheelGeo(r,fine){const b=bag();
  if(!fine){b.add(new THREE.CylinderGeometry(r,r,.22,10),'#101113',0,0,0,0,0,Math.PI/2);b.add(new THREE.CylinderGeometry(r*.6,r*.6,.02,8),'#2a2d32',.11,0,0,0,0,Math.PI/2);
@@ -328,7 +327,7 @@ function wheelGeo(r,fine){const b=bag();
  const tyre=new THREE.LatheGeometry([[r*.62,-.11],[r-.045,-.11],[r-.008,-.085],[r,-.05],[r,.05],[r-.008,.085],[r-.045,.11],[r*.62,.11]].map(p=>new THREE.Vector2(p[0],p[1])),22);
  b.add(tyre,'#101113',0,0,0,0,0,Math.PI/2);b.add(new THREE.CylinderGeometry(r*.64,r*.64,.19,22),'#25282d',0,0,0,0,0,Math.PI/2);
  b.add(new THREE.TorusGeometry(r*.6,.02,6,28),CHROME,.105,0,0,Math.PI/2);
- for(let i=0;i<5;i++){const a=i*Math.PI*2/5;for(const d of[-.16,.16])b.box(.025,r*.52,.028,'#b9bfc7',.106,Math.cos(a+d*.5)*r*.33,Math.sin(a+d*.5)*r*.33,0,a+d)}
+ for(let i=0;i<5;i++){const a=i*Math.PI*2/5;b.box(.025,r*.5,r*.19,'#c3c9d0',.106,Math.cos(a)*r*.34,Math.sin(a)*r*.34,0,a)}
  b.add(new THREE.CylinderGeometry(r*.16,r*.16,.04,12),CHROME,.11,0,0,0,0,Math.PI/2);return b.geo()}
 // ---- the saloon ----
 function saloon(fine){const body=bag(),det=bag(),tail=bag(),glass=bag();const W_=1.86,wr=.34,axle=[-1.4,1.42],R=wr+.075;
@@ -353,8 +352,12 @@ function saloon(fine){const body=bag(),det=bag(),tail=bag(),glass=bag();const W_
  const side=(a0,a1,c0,c1,bg,col,s,out)=>{const P=(z,top)=>[s*((top?wt:wb)+out),top?lerp(yb1,yf1,(z-zb1)/(zf1-zb1)):lerp(yb0,yf0,(z-zb0)/(zf0-zb0)),z];
   const rows=[[P(a0,0),P(c0,1)],[P(a1,0),P(c1,1)]];bg.add(sheet(rows,s<0),col,0,0,0,0,0,0,bg===glass?[1,1]:null)};
  for(const s of[1,-1]){side(-1.6,-1.2,-.88,-.62,body,'#ffffff',s,0);side(-1.2,-.3,-.62,-.28,glass,'#ffffff',s,0);side(-.3,-.19,-.28,-.19,det,DARK,s,.003);side(-.19,.9,-.19,.15,glass,'#ffffff',s,0);side(.9,1.04,.15,.22,body,'#ffffff',s,0);
-  // roof edge and window sill
-  body.box(.04,.065,1.14,'#ffffff',s*(wt-.004),1.458,-.33);det.box(.02,.02,1.12,PLASTIC,s*(wt+.008),1.43,-.33);det.box(.025,.025,2.55,fine?CHROME:PLASTIC,s*(wb+.012),1.008,-.28,0,.0135,0)}
+  // the side of the roof, from the top of the windows up to its arched edge
+  {const rows=[[],[]];for(let i=0;i<=(fine?8:3);i++){const t=i/(fine?8:3),z=lerp(zb1,zf1,t),y=lerp(yb1,yf1,t);rows[0].push([s*(wt+.002),y-.014,z]);rows[1].push([s*wt,y+.045*Math.sin(Math.PI*t),z])}body.add(sheet(rows,s>0),'#ffffff',0,0,0)}
+  // a slim rounded rail, set in from the edge, its ends bending down into the roof
+  if(fine){const x=wt-.085,u=x/wt,pts=[0,.1,.3,.5,.7,.9,1].map(t=>new THREE.Vector3(s*x,lerp(yb1,yf1,t)+.045*Math.sin(Math.PI*t)+.035*(1-u*u)+(t>0&&t<1?.032:-.004),lerp(zb1+.07,zf1-.07,t)));
+   det.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),20,.013,6,false),'#3a4048',0,0,0)}
+  det.box(.025,.025,2.55,fine?CHROME:PLASTIC,s*(wb+.012),1.008,-.28,0,.0135,0)}
  // the ledge under the windows closes the gap between cabin and body
  for(const s of[1,-1])body.box(.1,.035,2.66,'#ffffff',s*(wb-.025),.993,-.22,0,.0135,0);
  // ---- front: lamps sit in the nose itself ----
@@ -423,13 +426,13 @@ const tailM=bend(new THREE.MeshBasicMaterial({vertexColors:true}));
 const blobTex=tex(64,128,(x)=>{x.filter='blur(7px)';x.fillStyle='rgba(0,0,0,.75)';x.fillRect(13,13,38,102)});
 const blobM=bend(new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
 const inst=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.count=0;S.add(o);return o};
-const glassM=bend(new THREE.MeshStandardMaterial({map:carGlassTex,metalness:.55,roughness:.09,envMapIntensity:1.25}));
+const glassM=bend(new THREE.MeshStandardMaterial({map:carGlassTex,metalness:.2,roughness:.12,envMapIntensity:.45}));
 const meshes=(t,n)=>{const m={body:inst(t.body,bodyM,n),det:inst(t.det,detM,n),tail:inst(t.tail,tailM,n),glass:t.glass?inst(t.glass,glassM,n):null};m.body.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);/* made by hand: the copy count is still zero here */m.all=[m.body,m.det,m.tail,m.glass].filter(Boolean);m.at=t.wheels;m.wheel=inst(t.wheel,detM,n*t.wheels.length);return m};
 // put the wheels of copy i under its body, turned by how far it has rolled
 const WM=new THREE.Matrix4(),WL=new THREE.Matrix4(),WQ=new THREE.Quaternion(),WE=new THREE.Euler(),WP=new THREE.Vector3(),W1=new THREE.Vector3(1,1,1);
 function putWheels(m,i,car,roll){m.at.forEach((p,k)=>{const left=p[0]<0;WE.set(left?-roll:roll,left?Math.PI:0,0,'YXZ');WL.compose(WP.set(p[0],p[1],p[2]),WQ.setFromEuler(WE),W1);m.wheel.setMatrixAt(i*m.at.length+k,WM.multiplyMatrices(car,WL))})}
 // a fast wheel filmed at 60 frames seems to stand or run backwards: never turn it faster than the eye can follow
-const spin=(v,r)=>Math.max(-14,Math.min(14,v/r));
+const spin=(v,r)=>Math.max(-9,Math.min(9,v/r));
 const IM=TYPES.map(t=>meshes(t,MAXN)),IML=TYPES.map(t=>t.lo?meshes(t.lo,MAXN):null);
 // cars coming the other way use the same models
 onc.visible=false;const ONC=meshes(TYPES[0].lo,26),ONCC=oncoming.map(()=>CAR_COL[Math.random()*CAR_COL.length|0]);
